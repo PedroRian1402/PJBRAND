@@ -1,0 +1,22 @@
+# Dependências do frontend
+frontend/node_modules/
+
+# Ficheiros compilados
+frontend/dist/
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Uploads enviados pelos utilizadores
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Ficheiros temporários
+*.log
+.DS_Store
+Thumbs.db
+
+# Configurações locais do editor
+.vscode/
