@@ -1,0 +1,143 @@
+
+.footer {
+  background: #174B38;
+  color: #FFFFFF;
+  padding: 65px 0 0;
+}
+
+.footer-main {
+  padding-bottom: 45px;
+}
+
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  color: #FFFFFF;
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: -1px;
+  margin-bottom: 15px;
+}
+
+.footer-brand:hover {
+  color: #EAF2EB;
+}
+
+.footer-description {
+  max-width: 310px;
+  color: #D0DDD4;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  margin-bottom: 22px;
+}
+
+.footer h3 {
+  color: #FFFFFF;
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.footer ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.footer ul li {
+  margin-bottom: 12px;
+  color: #D0DDD4;
+  font-size: 0.88rem;
+}
+
+.footer ul li a {
+  color: #D0DDD4;
+  transition: color 0.2s ease;
+}
+
+.footer ul li a:hover {
+  color: #FFFFFF;
+}
+
+.footer-social {
+  display: flex;
+  gap: 12px;
+}
+
+.footer-social a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  color: #FFFFFF;
+  transition: all 0.2s ease;
+}
+
+.footer-social a:hover {
+  background: #FFFFFF;
+  color: #174B38;
+}
+
+.footer-contact-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer-contact-list li i {
+  color: #A9C6B2;
+  font-size: 1rem;
+}
+
+.footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 22px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.footer-bottom p {
+  color: #D0DDD4;
+  font-size: 0.8rem;
+  margin: 0;
+}
+
+.footer-bottom div {
+  display: flex;
+  gap: 22px;
+}
+
+.footer-bottom a {
+  color: #D0DDD4;
+  font-size: 0.8rem;
+}
+
+.footer-bottom a:hover {
+  color: #FFFFFF;
+}
+
+@media (max-width: 767px) {
+  .footer {
+    padding-top: 45px;
+  }
+
+  .footer-main {
+    padding-bottom: 30px;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .footer-bottom div {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+  }
+}
