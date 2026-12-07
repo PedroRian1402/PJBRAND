@@ -1,18 +1,20 @@
 
+import Navbar from './components/Navbar'
+
 function App() {
   return (
-    <main className="container py-5">
-      <h1 className="text-primary">PJBRAND</h1>
+    <>
+      <Navbar />
 
-      <p className="lead">
-        Loja online em desenvolvimento.
-      </p>
+      <main className="container py-5">
+        <h1 className="text-success">Bem-vindo à PJBRAND!</h1>
 
-      <button className="btn btn-dark">
-        <i className="bi bi-cart me-2"></i>
-        Ver carrinho
-      </button>
-    </main>
+        <p className="lead">
+          Tudo o que os teus animais precisam,
+          num só lugar.
+        </p>
+      </main>
+    </>
   )
 }
 
