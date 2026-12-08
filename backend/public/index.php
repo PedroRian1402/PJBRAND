@@ -1,0 +1,26 @@
+<?php
+
+require_once __DIR__ . '/../config/api.php';
+
+$method = $_SERVER['REQUEST_METHOD'];
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+
+// Rota: GET /categories
+if ($method === 'GET' && $path === '/categories') {
+    require __DIR__ . '/../routes/categories.php';
+    exit;
+}
+
+// Rota: GET /products
+if ($method === 'GET' && $path === '/products') {
+    require __DIR__ . '/../routes/products.php';
+    exit;
+}
+
+// Rota não encontrada
+http_response_code(404);
+
+echo json_encode([
+    'success' => false,
+    'message' => 'Rota não encontrada.'
+], JSON_UNESCAPED_UNICODE);
