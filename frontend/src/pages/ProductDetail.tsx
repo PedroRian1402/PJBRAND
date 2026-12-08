@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import './ProductDetail.css'
+import { useCart } from '../context/CartContext'
 
 
 const products = [
@@ -102,6 +103,7 @@ function ProductDetail() {
   const { id } = useParams()
   const product = products.find((item) => item.id === Number(id))
   const [quantity, setQuantity] = useState(1)
+  const { addToCart } = useCart()
 
   if (!product) {
     return (
@@ -173,9 +175,20 @@ function ProductDetail() {
             </div>
 
             <button
-              className="btn btn-success detail-add-button"
-              disabled={product.stock === 0}
-              onClick={() => alert(`${quantity} unidade(s) de ${product.name} adicionada(s) ao carrinho!`)}
+                className="btn btn-success detail-add-button"
+                disabled={product.stock === 0}
+                onClick={() => {
+                addToCart(
+                {
+                    id: product.id,
+                    name: product.name,
+                    price: product.price,
+                    image: product.image,
+                },
+                quantity,
+                )
+                alert(`${quantity} unidade(s) de ${product.name} adicionada(s) ao carrinho!`)
+                }}
             >
               <i className="bi bi-cart-plus me-2"></i>
               Adicionar ao carrinho

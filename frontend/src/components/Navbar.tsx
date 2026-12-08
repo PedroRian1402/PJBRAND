@@ -1,7 +1,9 @@
 
 import { Link } from 'react-router-dom'
+import { useCart } from '../context/CartContext'
 
 function Navbar() {
+  const { cartCount } = useCart()
   return (
     <nav className="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
       <div className="container">
@@ -65,6 +67,7 @@ function Navbar() {
             <Link to="/carrinho" className="btn btn-success">
               <i className="bi bi-cart3 me-1"></i>
               Carrinho
+              <span className="ms-1">({cartCount})</span>
             </Link>
 
           </div>
