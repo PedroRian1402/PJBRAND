@@ -1,109 +1,121 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import './ProductDetail.css'
 import { useCart } from '../context/CartContext'
+import { getProducts } from '../services/productService'
 
+type Product = {
+  id: number
+  name: string
+  category: string
+  description: string
+  price: number
+  image: string
+  stock: number
+}
 
-const products = [
-  {
-    id: 1,
-    name: 'Ração Natural para Cães',
-    category: 'Alimentação',
-    description: 'Ração natural com frango e arroz, desenvolvida para proporcionar uma alimentação equilibrada e nutritiva ao teu cão.',
-    price: 24.90,
-    image: 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=800',
-    stock: 15,
-    details: ['Peso: 2 kg', 'Sabor: Frango e arroz', 'Adequado para cães adultos'],
-  },
-  {
-    id: 2,
-    name: 'Brinquedo Interativo',
-    category: 'Brinquedos',
-    description: 'Um brinquedo divertido que estimula a atividade física e mental do teu animal.',
-    price: 12.50,
-    image: 'https://images.unsplash.com/photo-1535294435445-d7249524ef2e?w=800',
-    stock: 20,
-    details: ['Material resistente', 'Estimula a atividade', 'Fácil de limpar'],
-  },
-  {
-    id: 3,
-    name: 'Cama Confortável',
-    category: 'Acessórios',
-    description: 'Uma cama confortável para proporcionar ao teu animal um espaço acolhedor para descansar.',
-    price: 34.90,
-    image: 'https://images.unsplash.com/photo-1742520660892-3f1143f6aae4?w=800',
-    stock: 8,
-    details: ['Material macio', 'Fácil de limpar', 'Adequada para cães e gatos'],
-  },
-  {
-    id: 4,
-    name: 'Brinquedo para Cão',
-    category: 'Brinquedos',
-    description: 'Um brinquedo resistente e divertido, ideal para manter o teu cão entretido e ativo.',
-    price: 16.90,
-    image: 'https://images.unsplash.com/photo-1601758228041-f3b2795255f1?w=800',
-    stock: 12,
-    details: ['Material resistente', 'Ideal para brincar', 'Fácil de limpar'],
-  },
-  {
-    id: 5,
-    name: 'Ração para Gatos',
-    category: 'Alimentação',
-    description: 'Alimentação completa para ajudar a satisfazer as necessidades nutricionais do teu gato.',
-    price: 18.90,
-    image: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=800',
-    stock: 18,
-    details: ['Peso: 1,5 kg', 'Alimentação completa', 'Para gatos adultos'],
-  },
-  {
-    id: 6,
-    name: 'Cama para Gatos',
-    category: 'Gatos',
-    description: 'Um espaço confortável e acolhedor onde o teu gato pode descansar tranquilamente.',
-    price: 29.90,
-    image: 'https://images.unsplash.com/photo-1513360371669-4adf3dd7dff8?w=800',
-    stock: 7,
-    details: ['Design confortável', 'Material macio', 'Fácil de limpar'],
-  },
-  {
-    id: 7,
-    name: 'Champô para Animais',
-    category: 'Higiene',
-    description: 'Champô para a higiene regular do teu animal, com uma limpeza suave.',
-    price: 8.90,
-    image: 'https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=800',
-    stock: 25,
-    details: ['Conteúdo: 250 ml', 'Limpeza suave', 'Fácil aplicação'],
-  },
-  {
-    id: 8,
-    name: 'Coleira Ajustável',
-    category: 'Acessórios',
-    description: 'Coleira confortável e resistente, ajustável para proporcionar um melhor encaixe.',
-    price: 11.90,
-    image: 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=800',
-    stock: 14,
-    details: ['Tamanho ajustável', 'Material resistente', 'Fecho seguro'],
-  },
-  {
-    id: 9,
-    name: 'Comedouro para Animais',
-    category: 'Cães',
-    description: 'Comedouro prático para facilitar as refeições do teu animal no dia a dia.',
-    price: 14.50,
-    image: 'https://images.unsplash.com/photo-1582798358481-d199fb7347bb?w=800',
-    stock: 10,
-    details: ['Fácil de limpar', 'Design prático', 'Adequado para refeições diárias'],
-  },
-]
-
+const productImages: Record<number, string> = {
+  1: 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=800',
+  2: 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=800',
+  3: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=800',
+  4: 'https://images.unsplash.com/photo-1513360371669-4adf3dd7dff8?w=800',
+  5: 'https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=800',
+  6: 'https://images.unsplash.com/photo-1535294435445-d7249524ef2e?w=800',
+  7: 'https://images.unsplash.com/photo-1601758228041-f3b2795255f1?w=800',
+  8: 'https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=800',
+  9: 'https://images.unsplash.com/photo-1742520660892-3f1143f6aae4?w=800',
+}
 
 function ProductDetail() {
   const { id } = useParams()
-  const product = products.find((item) => item.id === Number(id))
-  const [quantity, setQuantity] = useState(1)
   const { addToCart } = useCart()
+
+  const [product, setProduct] = useState<Product | null>(null)
+  const [quantity, setQuantity] = useState(1)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadProduct() {
+      try {
+        setLoading(true)
+        setError('')
+        setProduct(null)
+        setQuantity(1)
+
+        const data = await getProducts()
+
+        const foundProduct = data.find(
+          (item) => item.id === Number(id),
+        )
+
+        if (!foundProduct) {
+          setProduct(null)
+          return
+        }
+
+        const formattedProduct: Product = {
+          id: foundProduct.id,
+          name: foundProduct.nome,
+          category: foundProduct.categoria_nome,
+          description: foundProduct.descricao || 'Sem descrição disponível',
+          price: Number(foundProduct.preco),
+          image:
+            foundProduct.imagem ||
+            productImages[foundProduct.id] ||
+            '',
+          stock: Number(foundProduct.stock),
+        }
+
+        if (!cancelled) {
+          setProduct(formattedProduct)
+        }
+      } catch (error) {
+        console.error('Erro ao carregar produto:', error)
+
+        if (!cancelled) {
+          setError('Não foi possível carregar o produto.')
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
+    }
+
+    loadProduct()
+
+    return () => {
+      cancelled = true
+    }
+  }, [id])
+
+  if (loading) {
+    return (
+      <div className="container text-center py-5">
+        <div className="spinner-border text-success" role="status">
+          <span className="visually-hidden">A carregar...</span>
+        </div>
+        <p className="mt-3">A carregar produto...</p>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="container py-5 text-center">
+        <div className="alert alert-danger" role="alert">
+          {error}
+        </div>
+        <Link to="/produtos" className="btn btn-success mt-3">
+          Voltar aos produtos
+        </Link>
+      </div>
+    )
+  }
 
   if (!product) {
     return (
@@ -136,8 +148,12 @@ function ProductDetail() {
 
           <div className="col-lg-6">
             <span className="detail-category">{product.category}</span>
+
             <h1>{product.name}</h1>
-            <p className="detail-description">{product.description}</p>
+
+            <p className="detail-description">
+              {product.description}
+            </p>
 
             <div className="detail-price">
               {product.price.toLocaleString('pt-PT', {
@@ -147,7 +163,14 @@ function ProductDetail() {
             </div>
 
             <div className="detail-stock">
-              <i className="bi bi-check-circle-fill"></i>
+              <i
+                className={`bi ${
+                  product.stock > 0
+                    ? 'bi-check-circle-fill'
+                    : 'bi-x-circle-fill'
+                }`}
+              ></i>
+
               {product.stock > 0
                 ? `${product.stock} unidades disponíveis`
                 : 'Esgotado'}
@@ -155,17 +178,26 @@ function ProductDetail() {
 
             <div className="detail-quantity">
               <label htmlFor="quantity">Quantidade</label>
+
               <div className="quantity-control">
                 <button
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  onClick={() =>
+                    setQuantity((q) => Math.max(1, q - 1))
+                  }
                   disabled={quantity <= 1}
                   aria-label="Diminuir quantidade"
                 >
                   −
                 </button>
+
                 <span>{quantity}</span>
+
                 <button
-                  onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}
+                  onClick={() =>
+                    setQuantity((q) =>
+                      Math.min(product.stock, q + 1),
+                    )
+                  }
                   disabled={quantity >= product.stock}
                   aria-label="Aumentar quantidade"
                 >
@@ -175,37 +207,53 @@ function ProductDetail() {
             </div>
 
             <button
-                className="btn btn-success detail-add-button"
-                disabled={product.stock === 0}
-                onClick={() => {
+              className="btn btn-success detail-add-button"
+              disabled={product.stock === 0 || quantity > product.stock}
+              onClick={() => {
                 addToCart(
-                {
+                  {
                     id: product.id,
                     name: product.name,
                     price: product.price,
                     image: product.image,
-                },
-                quantity,
+                  },
+                  quantity,
                 )
-                alert(`${quantity} unidade(s) de ${product.name} adicionada(s) ao carrinho!`)
-                }}
+
+                alert(
+                  `${quantity} unidade(s) de ${product.name} adicionada(s) ao carrinho!`,
+                )
+              }}
             >
               <i className="bi bi-cart-plus me-2"></i>
               Adicionar ao carrinho
             </button>
 
             <div className="detail-features">
-              <div><i className="bi bi-truck"></i> Entrega em Portugal</div>
-              <div><i className="bi bi-shield-check"></i> Compra segura</div>
-              <div><i className="bi bi-heart"></i> Qualidade para os teus animais</div>
+              <div>
+                <i className="bi bi-truck"></i>
+                Entrega em Portugal
+              </div>
+
+              <div>
+                <i className="bi bi-shield-check"></i>
+                Compra segura
+              </div>
+
+              <div>
+                <i className="bi bi-heart"></i>
+                Qualidade para os teus animais
+              </div>
             </div>
 
             <div className="detail-information">
-              <h3>Características do produto</h3>
+              <h3>Informações do produto</h3>
               <ul>
-                {product.details.map((detail) => (
-                  <li key={detail}>{detail}</li>
-                ))}
+                <li>Categoria: {product.category}</li>
+                <li>Stock disponível: {product.stock} unidades</li>
+                <li>
+                  Referência do produto: #{product.id}
+                </li>
               </ul>
             </div>
           </div>
