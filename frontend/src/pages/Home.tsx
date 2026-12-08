@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getCategories, type ApiCategory } from '../services/categoryService'
+import { getProducts } from '../services/productService'
+import { getProductImage } from '../services/productImages'
+import type { ApiProduct } from '../services/productService'
 import './Home.css'
 
 const categoryIcons: Record<string, string> = {
@@ -12,40 +15,26 @@ const categoryIcons: Record<string, string> = {
   Acessórios: 'bi bi-bag-heart',
 }
 
-const products = [
-  {
-    name: 'Ração Natural para Cães',
-    description: 'Frango e arroz · 2 kg',
-    price: '24,90 €',
-    image: 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=600',
-    tag: 'Mais vendido',
-  },
-  {
-    name: 'Brinquedo Interativo',
-    description: 'Diversão para cães',
-    price: '12,50 €',
-    image: 'https://images.unsplash.com/photo-1535294435445-d7249524ef2e?w=600',
-    tag: 'Popular',
-  },
-  {
-    name: 'Cama Confortável',
-    description: 'Conforto para cães e gatos',
-    price: '34,90 €',
-    image: 'https://images.unsplash.com/photo-1742520660892-3f1143f6aae4?w=600',
-    tag: '',
-  },
-  {
-    name: 'Acessório para Animais',
-    description: 'Prático e confortável',
-    price: '16,90 €',
-    image: 'https://images.unsplash.com/photo-1601758228041-f3b2795255f1?w=600',
-    tag: '',
-  },
-]
-
 function Home() {
   const [categories, setCategories] = useState<ApiCategory[]>([])
   const [loadingCategories, setLoadingCategories] = useState(true)
+  const [products, setProducts] = useState<ApiProduct[]>([])
+  const [loadingProducts, setLoadingProducts] = useState(true)
+
+  useEffect(() => {
+    async function loadProducts() {
+      try {
+        const data = await getProducts()
+        setProducts(data.slice(0, 4))
+      } catch (error) {
+        console.error('Erro ao carregar produtos em destaque:', error)
+      } finally {
+        setLoadingProducts(false)
+      }
+    }
+
+    loadProducts()
+  }, [])
 
   useEffect(() => {
     async function loadCategories() {
@@ -168,36 +157,54 @@ function Home() {
             </Link>
           </div>
 
-          <div className="row g-4">
-            {products.map((product) => (
-              <div className="col-12 col-sm-6 col-lg-3" key={product.name}>
-                <article className="product-card">
-                  <div className="product-image-wrapper">
-                    {product.tag && (
-                      <span className="product-tag">{product.tag}</span>
-                    )}
-                    <img src={product.image} alt={product.name} />
-                  </div>
 
-                  <div className="product-info">
-                    <h3>{product.name}</h3>
-                    <p>{product.description}</p>
-
-                    <div className="product-bottom">
-                      <strong>{product.price}</strong>
-                      <Link
-                        to="/produtos"
-                        className="product-add-button"
-                        aria-label={`Ver ${product.name}`}
-                      >
-                        <i className="bi bi-arrow-right"></i>
-                      </Link>
+          {loadingProducts ? (
+            <div className="text-center py-4">
+              <p>A carregar produtos...</p>
+            </div>
+          ) : products.length === 0 ? (
+            <div className="text-center py-4">
+              <p>Não foi possível carregar os produtos.</p>
+            </div>
+          ) : (
+            <div className="row g-4">
+              {products.map((product) => (
+                <div className="col-12 col-sm-6 col-lg-3" key={product.id}>
+                  <article className="product-card">
+                    <div className="product-image-wrapper">
+                      <img
+                        src={getProductImage(product.id, product.imagem)}
+                        alt={product.nome}
+                      />
                     </div>
-                  </div>
-                </article>
-              </div>
-            ))}
-          </div>
+
+                    <div className="product-info">
+                      <h3>{product.nome}</h3>
+                      <p>{product.descricao || 'Sem descrição disponível'}</p>
+
+                      <div className="product-bottom">
+                        <strong>
+                          {Number(product.preco).toLocaleString('pt-PT', {
+                            style: 'currency',
+                            currency: 'EUR',
+                          })}
+                        </strong>
+
+                        <Link
+                          to={`/produto/${product.id}`}
+                          className="product-add-button"
+                          aria-label={`Ver ${product.nome}`}
+                        >
+                          <i className="bi bi-arrow-right"></i>
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              ))}
+            </div>
+          )}
+
         </div>
       </section>
 
