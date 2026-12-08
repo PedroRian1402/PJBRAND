@@ -1,15 +1,16 @@
-
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { getCategories, type ApiCategory } from '../services/categoryService'
 import './Home.css'
 
-const categories = [
-  { name: 'Cães', icon: 'bi bi-heart', description: 'Tudo para os nossos amigos de quatro patas' },
-  { name: 'Gatos', icon: 'bi bi-stars', description: 'Conforto e diversão para os felinos' },
-  { name: 'Alimentação', icon: 'bi bi-basket', description: 'Nutrição para uma vida saudável' },
-  { name: 'Brinquedos', icon: 'bi bi-controller', description: 'Diversão para todos os dias' },
-  { name: 'Higiene', icon: 'bi bi-droplet', description: 'Cuidados e bem-estar' },
-  { name: 'Acessórios', icon: 'bi bi-bag-heart', description: 'Pequenos detalhes que fazem a diferença' },
-]
+const categoryIcons: Record<string, string> = {
+  Cães: 'bi bi-heart',
+  Gatos: 'bi bi-stars',
+  Alimentação: 'bi bi-basket',
+  Brinquedos: 'bi bi-controller',
+  Higiene: 'bi bi-droplet',
+  Acessórios: 'bi bi-bag-heart',
+}
 
 const products = [
   {
@@ -43,6 +44,23 @@ const products = [
 ]
 
 function Home() {
+  const [categories, setCategories] = useState<ApiCategory[]>([])
+  const [loadingCategories, setLoadingCategories] = useState(true)
+
+  useEffect(() => {
+    async function loadCategories() {
+      try {
+        const data = await getCategories()
+        setCategories(data)
+      } catch (error) {
+        console.error('Erro ao carregar categorias:', error)
+      } finally {
+        setLoadingCategories(false)
+      }
+    }
+
+    loadCategories()
+  }, [])
   return (
     <>
       {/* Banner principal */}
@@ -109,17 +127,27 @@ function Home() {
           </div>
 
           <div className="row g-3">
-            {categories.map((category) => (
-              <div className="col-6 col-md-4 col-lg-2" key={category.name}>
-                <Link to="/produtos" className="category-card">
-                  <div className="category-icon">
-                    <i className={category.icon}></i>
-                  </div>
-                  <h3>{category.name}</h3>
-                  <p>{category.description}</p>
-                </Link>
+            {loadingCategories ? (
+              <div className="col-12 text-center">
+                <p>A carregar categorias...</p>
               </div>
-            ))}
+            ) : categories.length === 0 ? (
+              <div className="col-12 text-center">
+                <p>Não foi possível carregar as categorias.</p>
+              </div>
+            ) : (
+              categories.map((category) => (
+                <div className="col-6 col-md-4 col-lg-2" key={category.id}>
+                  <Link to="/produtos" className="category-card">
+                    <div className="category-icon">
+                      <i className={categoryIcons[category.nome] || 'bi bi-grid'}></i>
+                    </div>
+                    <h3>{category.nome}</h3>
+                    <p>{category.descricao || 'Descobre os nossos produtos.'}</p>
+                  </Link>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </section>
