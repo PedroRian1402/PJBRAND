@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import './Products.css'
 import { getProducts } from '../services/productService'
+import { getCategories } from '../services/categoryService'
 
 type Product = {
   id: number
@@ -25,17 +26,6 @@ const productImages: Record<number, string> = {
   9: 'https://images.unsplash.com/photo-1742520660892-3f1143f6aae4?w=600',
 }
 
-
-const categories = [
-  'Todos',
-  'Cães',
-  'Gatos',
-  'Alimentação',
-  'Brinquedos',
-  'Higiene',
-  'Acessórios',
-]
-
 function Products() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('Todos')
@@ -44,6 +34,24 @@ function Products() {
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [categories, setCategories] = useState<string[]>(['Todos'])
+
+  useEffect(() => {
+    async function loadCategories() {
+      try {
+        const data = await getCategories()
+
+        setCategories([
+          'Todos',
+          ...data.map((category) => category.nome),
+        ])
+      } catch (error) {
+        console.error('Erro ao carregar categorias:', error)
+      }
+    }
+
+    loadCategories()
+  }, [])
 
   useEffect(() => {
     async function loadProducts() {
