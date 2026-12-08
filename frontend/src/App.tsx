@@ -9,6 +9,7 @@ import Products from './pages/Products'
 import ProductDetail from './pages/ProductDetail'
 import Cart from './pages/Cart'
 import Checkout from './pages/Checkout'
+import OrderConfirmation from './pages/OrderConfirmation'
 
 import { CartProvider } from './context/CartContext'
 
@@ -26,6 +27,8 @@ function App() {
           <Route path="/produto/:id" element={<ProductDetail />} />
           <Route path="/carrinho" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
+          <Route path="/encomenda-confirmada" element={<OrderConfirmation />}
+          />
         </Routes>
       </main>
 

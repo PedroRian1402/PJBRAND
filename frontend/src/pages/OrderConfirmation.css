@@ -1,0 +1,86 @@
+
+.confirmation-page {
+  min-height: 65vh;
+  display: flex;
+  align-items: center;
+  padding: 70px 0;
+}
+
+.confirmation-card {
+  max-width: 650px;
+  margin: 0 auto;
+  padding: 50px 35px;
+  text-align: center;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.confirmation-icon {
+  width: 75px;
+  height: 75px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 25px;
+  color: white;
+  background: var(--primary);
+  border-radius: 50%;
+  font-size: 2.5rem;
+}
+
+.confirmation-card h1 {
+  margin: 12px 0;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+}
+
+.confirmation-card > p {
+  max-width: 480px;
+  margin: 15px auto 25px;
+  color: var(--text-muted);
+}
+
+.confirmation-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 15px;
+  margin-bottom: 30px;
+  text-align: left;
+  color: var(--text-muted);
+  background: var(--secondary-light);
+  border-radius: 10px;
+  font-size: 0.85rem;
+}
+
+.confirmation-info i {
+  color: var(--primary);
+  font-size: 1.1rem;
+}
+
+.confirmation-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.confirmation-actions .btn {
+  padding: 12px 20px;
+  font-weight: 600;
+}
+
+@media (max-width: 575px) {
+  .confirmation-card {
+    padding: 35px 20px;
+  }
+
+  .confirmation-actions {
+    flex-direction: column;
+  }
+
+  .confirmation-actions .btn {
+    width: 100%;
+  }
+}
