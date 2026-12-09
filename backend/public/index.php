@@ -42,6 +42,15 @@ if ($method === 'POST' && $path === '/addresses') {
     exit;
 }
 
+if ($method === 'PUT' && $path === '/addresses') {
+    require __DIR__ . '/../routes/update-address.php';
+    exit;
+}
+
+if ($method === 'DELETE' && $path === '/addresses') {
+    require __DIR__ . '/../routes/delete-address.php';
+    exit;
+}
 
 if ($method === 'POST' && $path === '/logout') {
     require __DIR__ . '/../routes/logout.php';
