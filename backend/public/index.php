@@ -17,6 +17,12 @@ if ($method === 'GET' && $path === '/products') {
     exit;
 }
 
+if ($method === 'POST' && $path === '/register') {
+    require __DIR__ . '/../routes/register.php';
+    exit;
+}
+
+
 // Rota não encontrada
 http_response_code(404);
 
