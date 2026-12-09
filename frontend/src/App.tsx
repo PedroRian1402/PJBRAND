@@ -1,9 +1,9 @@
-
 import { Routes, Route } from 'react-router-dom'
 
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import ScrollToTop from './components/ScrollToTop'
+import ProtectedRoute from './components/ProtectedRoute'
 
 import Home from './pages/Home'
 import Products from './pages/Products'
@@ -27,17 +27,38 @@ function App() {
           <ScrollToTop />
 
           <Routes>
+            {/* Páginas públicas */}
             <Route path="/" element={<Home />} />
             <Route path="/produtos" element={<Products />} />
             <Route path="/produto/:id" element={<ProductDetail />} />
             <Route path="/carrinho" element={<Cart />} />
-            <Route path="/checkout" element={<Checkout />} />
-            <Route
-              path="/encomenda-confirmada"
-              element={<OrderConfirmation />}
-            />
             <Route path="/login" element={<Login />} />
             <Route path="/registo" element={<Register />} />
+
+            {/* Páginas reservadas a utilizadores autenticados */}
+            <Route element={<ProtectedRoute />}>
+              <Route
+                path="/checkout"
+                element={<Checkout />}
+              />
+              <Route
+                path="/encomenda-confirmada"
+                element={<OrderConfirmation />}
+              />
+            </Route>
+
+            {/* Futuras páginas exclusivas de administradores */}
+            <Route element={<ProtectedRoute adminOnly />}>
+              <Route
+                path="/admin/dashboard"
+                element={
+                  <div className="container py-5">
+                    <h1>Área administrativa</h1>
+                    <p>Dashboard em desenvolvimento.</p>
+                  </div>
+                }
+              />
+            </Route>
           </Routes>
         </main>
 
