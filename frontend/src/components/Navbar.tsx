@@ -1,9 +1,21 @@
-
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
+import { useAuth } from '../context/AuthContext'
 
 function Navbar() {
   const { cartCount } = useCart()
+  const { user, logout, loading } = useAuth()
+  const navigate = useNavigate()
+
+  async function handleLogout() {
+    try {
+      await logout()
+      navigate('/')
+    } catch (error) {
+      console.error('Erro ao terminar sessão:', error)
+    }
+  }
+
   return (
     <nav className="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
       <div className="container">
@@ -57,12 +69,45 @@ function Navbar() {
           </ul>
 
           {/* Ações do utilizador */}
-          <div className="d-flex align-items-center gap-3">
+          <div className="d-flex align-items-center gap-3 flex-wrap">
 
-            <Link to="/login" className="btn btn-outline-success">
-              <i className="bi bi-person me-1"></i>
-              Entrar
-            </Link>
+            {!loading && !user && (
+              <>
+                <Link to="/login" className="btn btn-outline-success">
+                  <i className="bi bi-person me-1"></i>
+                  Entrar
+                </Link>
+
+                <Link to="/registo" className="btn btn-outline-success">
+                  Criar conta
+                </Link>
+              </>
+            )}
+
+            {!loading && user && (
+              <div className="d-flex align-items-center gap-2 flex-wrap">
+                <span className="text-dark">
+                  <i className="bi bi-person-circle me-1"></i>
+                  Olá, {user.nome}
+                </span>
+
+                {user.tipo_utilizador === 'administrador' && (
+                  <Link to="/admin/dashboard" className="btn btn-outline-success">
+                    <i className="bi bi-speedometer2 me-1"></i>
+                    Administração
+                  </Link>
+                )}
+
+                <button
+                  type="button"
+                  className="btn btn-outline-danger"
+                  onClick={handleLogout}
+                >
+                  <i className="bi bi-box-arrow-right me-1"></i>
+                  Terminar sessão
+                </button>
+              </div>
+            )}
 
             <Link to="/carrinho" className="btn btn-success">
               <i className="bi bi-cart3 me-1"></i>
