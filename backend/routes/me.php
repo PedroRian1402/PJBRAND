@@ -1,0 +1,17 @@
+<?php
+
+if (!isset($_SESSION['user'])) {
+    http_response_code(401);
+
+    echo json_encode([
+        'success' => false,
+        'message' => 'Não existe uma sessão iniciada.'
+    ], JSON_UNESCAPED_UNICODE);
+
+    exit;
+}
+
+echo json_encode([
+    'success' => true,
+    'data' => $_SESSION['user']
+], JSON_UNESCAPED_UNICODE);
