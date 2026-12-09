@@ -1,17 +1,10 @@
 <?php
 
-if (!isset($_SESSION['user'])) {
-    http_response_code(401);
+require_once __DIR__ . '/../middleware/auth.php';
 
-    echo json_encode([
-        'success' => false,
-        'message' => 'Não existe uma sessão iniciada.'
-    ], JSON_UNESCAPED_UNICODE);
-
-    exit;
-}
+$user = requireAuth();
 
 echo json_encode([
     'success' => true,
-    'data' => $_SESSION['user']
+    'data' => $user
 ], JSON_UNESCAPED_UNICODE);
