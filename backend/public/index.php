@@ -32,6 +32,17 @@ if ($method === 'GET' && $path === '/me') {
     exit;
 }
 
+if ($method === 'GET' && $path === '/addresses') {
+    require __DIR__ . '/../routes/addresses.php';
+    exit;
+}
+
+if ($method === 'POST' && $path === '/addresses') {
+    require __DIR__ . '/../routes/create-address.php';
+    exit;
+}
+
+
 if ($method === 'POST' && $path === '/logout') {
     require __DIR__ . '/../routes/logout.php';
     exit;
