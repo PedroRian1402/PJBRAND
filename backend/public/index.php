@@ -22,6 +22,10 @@ if ($method === 'POST' && $path === '/register') {
     exit;
 }
 
+if ($method === 'POST' && $path === '/login') {
+    require __DIR__ . '/../routes/login.php';
+    exit;
+}
 
 // Rota não encontrada
 http_response_code(404);
