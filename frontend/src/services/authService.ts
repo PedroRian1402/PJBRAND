@@ -54,6 +54,32 @@ export async function getMe(): Promise<AuthUser> {
   return response.data.data
 }
 
+// Atualizar nome e email
+export async function updateProfile(
+  nome: string,
+  email: string,
+): Promise<AuthUser> {
+  const response = await api.put<AuthResponse>('/me', {
+    nome,
+    email,
+  })
+
+  return response.data.data
+}
+
+// Alterar palavra-passe
+export async function updatePassword(
+  passwordAtual: string,
+  novaPassword: string,
+  confirmarPassword: string,
+): Promise<void> {
+  await api.put('/me/password', {
+    password_atual: passwordAtual,
+    nova_password: novaPassword,
+    confirmar_password: confirmarPassword,
+  })
+}
+
 // Terminar sessão
 export async function logout(): Promise<void> {
   await api.post('/logout')

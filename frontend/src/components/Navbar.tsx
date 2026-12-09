@@ -86,10 +86,13 @@ function Navbar() {
 
             {!loading && user && (
               <div className="d-flex align-items-center gap-2 flex-wrap">
-                <span className="text-dark">
+                <Link
+                  to="/perfil"
+                  className="text-dark text-decoration-none"
+                >
                   <i className="bi bi-person-circle me-1"></i>
                   Olá, {user.nome}
-                </span>
+                </Link>
 
                 {user.tipo_utilizador === 'administrador' && (
                   <Link to="/admin/dashboard" className="btn btn-outline-success">

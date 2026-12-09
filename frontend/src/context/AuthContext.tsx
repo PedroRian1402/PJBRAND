@@ -11,6 +11,8 @@ import {
   register as registerService,
   login as loginService,
   getMe,
+  updateProfile as updateProfileService,
+  updatePassword as updatePasswordService,
   logout as logoutService,
 } from '../services/authService'
 
@@ -23,6 +25,12 @@ type AuthContextType = {
     password: string,
   ) => Promise<AuthUser>
   login: (email: string, password: string) => Promise<AuthUser>
+  updateProfile: (nome: string, email: string) => Promise<AuthUser>
+  updatePassword: (
+    passwordAtual: string,
+    novaPassword: string,
+    confirmarPassword: string,
+  ) => Promise<void>
   logout: () => Promise<void>
 }
 
@@ -36,7 +44,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
 
-  // Verificar se já existe uma sessão quando a aplicação abre
   useEffect(() => {
     async function checkSession() {
       try {
@@ -52,7 +59,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     checkSession()
   }, [])
 
-  // Registar um novo cliente
   async function register(
     nome: string,
     email: string,
@@ -61,19 +67,36 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return await registerService(nome, email, password)
   }
 
-  // Iniciar sessão
   async function login(
     email: string,
     password: string,
   ): Promise<AuthUser> {
     const authenticatedUser = await loginService(email, password)
-
     setUser(authenticatedUser)
-
     return authenticatedUser
   }
 
-  // Terminar sessão
+  async function updateProfile(
+    nome: string,
+    email: string,
+  ): Promise<AuthUser> {
+    const updatedUser = await updateProfileService(nome, email)
+    setUser(updatedUser)
+    return updatedUser
+  }
+
+  async function updatePassword(
+    passwordAtual: string,
+    novaPassword: string,
+    confirmarPassword: string,
+  ): Promise<void> {
+    await updatePasswordService(
+      passwordAtual,
+      novaPassword,
+      confirmarPassword,
+    )
+  }
+
   async function logout(): Promise<void> {
     await logoutService()
     setUser(null)
@@ -86,6 +109,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
         loading,
         register,
         login,
+        updateProfile,
+        updatePassword,
         logout,
       }}
     >
@@ -94,7 +119,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
   )
 }
 
-// Hook para utilizar a autenticação nos componentes
 export function useAuth() {
   const context = useContext(AuthContext)
 

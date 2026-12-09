@@ -13,6 +13,7 @@ import Checkout from './pages/Checkout'
 import OrderConfirmation from './pages/OrderConfirmation'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import Profile from './pages/Profile'
 
 import { CartProvider } from './context/CartContext'
 import { AuthProvider } from './context/AuthContext'
@@ -44,6 +45,10 @@ function App() {
               <Route
                 path="/encomenda-confirmada"
                 element={<OrderConfirmation />}
+              />
+              <Route
+                path="/perfil"
+                element={<Profile />}
               />
             </Route>
 

@@ -37,6 +37,16 @@ if ($method === 'POST' && $path === '/logout') {
     exit;
 }
 
+if ($method === 'PUT' && $path === '/me') {
+    require __DIR__ . '/../routes/update-profile.php';
+    exit;
+}
+
+if ($method === 'PUT' && $path === '/me/password') {
+    require __DIR__ . '/../routes/update-password.php';
+    exit;
+}
+
 // Rota não encontrada
 http_response_code(404);
 
