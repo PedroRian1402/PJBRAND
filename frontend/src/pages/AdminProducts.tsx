@@ -1,0 +1,512 @@
+import { useEffect, useMemo, useState } from 'react'
+import axios from 'axios'
+
+import {
+  type ApiProduct,
+} from '../services/productService'
+
+import {
+  type AdminProductData,
+  getAdminProducts,
+  createProduct,
+  updateProduct,
+  updateProductStatus,
+} from '../services/adminProductService'
+
+import {
+  type ApiCategory,
+  getCategories,
+} from '../services/categoryService'
+
+import './AdminProducts.css'
+
+const emptyForm: AdminProductData = {
+  categoria_id: 0,
+  nome: '',
+  descricao: '',
+  preco: 0,
+  imagem: '',
+  stock: 0,
+}
+
+function AdminProducts() {
+  const [products, setProducts] = useState<ApiProduct[]>([])
+  const [categories, setCategories] = useState<ApiCategory[]>([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const [search, setSearch] = useState('')
+  const [showForm, setShowForm] = useState(false)
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [form, setForm] = useState<AdminProductData>(emptyForm)
+
+  async function loadData() {
+    try {
+      setLoading(true)
+      setError('')
+
+      const [productsData, categoriesData] = await Promise.all([
+        getAdminProducts(),
+        getCategories(),
+      ])
+
+      setProducts(productsData)
+      setCategories(categoriesData)
+    } catch (err) {
+      console.error('Erro ao carregar gestão de produtos:', err)
+
+      if (axios.isAxiosError(err) && err.response?.status === 401) {
+        setError('A sessão expirou. Inicia sessão novamente.')
+      } else if (axios.isAxiosError(err) && err.response?.status === 403) {
+        setError('Não tens permissões para consultar esta área.')
+      } else {
+        setError('Não foi possível carregar os produtos.')
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void loadData()
+  }, [])
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((product) =>
+      product.nome.toLowerCase().includes(search.toLowerCase())
+    )
+  }, [products, search])
+
+  function openCreateForm() {
+    setEditingId(null)
+    setForm({
+      ...emptyForm,
+      categoria_id: categories[0]?.id ?? 0,
+    })
+    setSuccess('')
+    setError('')
+    setShowForm(true)
+  }
+
+  function openEditForm(product: ApiProduct) {
+    setEditingId(product.id)
+    setForm({
+      categoria_id: product.categoria_id,
+      nome: product.nome,
+      descricao: product.descricao ?? '',
+      preco: Number(product.preco),
+      imagem: product.imagem ?? '',
+      stock: Number(product.stock),
+    })
+    setSuccess('')
+    setError('')
+    setShowForm(true)
+  }
+
+  function closeForm() {
+    setShowForm(false)
+    setEditingId(null)
+    setForm(emptyForm)
+  }
+
+  function handleChange(
+    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) {
+    const { name, value } = event.target
+
+    setForm((current) => ({
+      ...current,
+      [name]:
+        name === 'categoria_id' || name === 'stock' || name === 'preco'
+          ? Number(value)
+          : value,
+    }))
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    setError('')
+    setSuccess('')
+
+    if (!form.categoria_id || form.nome.trim() === '') {
+      setError('Preenche o nome e seleciona uma categoria.')
+      return
+    }
+
+    if (
+      !Number.isFinite(form.preco) ||
+      form.preco < 0 ||
+      !Number.isInteger(form.stock) ||
+      form.stock < 0
+    ) {
+      setError('Verifica o preço e a quantidade em stock.')
+      return
+    }
+
+    try {
+      setSaving(true)
+
+      const productData: AdminProductData = {
+        ...form,
+        nome: form.nome.trim(),
+        descricao: form.descricao.trim(),
+        imagem: form.imagem.trim(),
+      }
+
+      if (editingId !== null) {
+        await updateProduct(editingId, productData)
+        setSuccess('Produto atualizado com sucesso.')
+      } else {
+        await createProduct(productData)
+        setSuccess('Produto criado com sucesso.')
+      }
+
+      closeForm()
+      await loadData()
+    } catch (err) {
+      console.error('Erro ao guardar produto:', err)
+
+      const message =
+        axios.isAxiosError(err)
+          ? err.response?.data?.message
+          : null
+
+      setError(message || 'Não foi possível guardar o produto.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleToggleStatus(product: ApiProduct) {
+    const newStatus = product.ativo === 1 ? 0 : 1
+
+    const confirmed = window.confirm(
+      newStatus === 1
+        ? `Queres ativar o produto "${product.nome}"?`
+        : `Queres desativar o produto "${product.nome}"?`
+    )
+
+    if (!confirmed) return
+
+    setError('')
+    setSuccess('')
+
+    try {
+      await updateProductStatus(product.id, newStatus)
+      setSuccess('Estado do produto atualizado com sucesso.')
+      await loadData()
+    } catch (err) {
+      console.error('Erro ao alterar estado:', err)
+      setError('Não foi possível alterar o estado do produto.')
+    }
+  }
+
+  return (
+    <div className="admin-products-page">
+      <section className="admin-products-header">
+        <div className="container">
+          <span className="section-eyebrow">Painel de administração</span>
+          <h1>Gestão de produtos</h1>
+          <p>Adiciona, edita e gere os produtos da PJBRAND.</p>
+        </div>
+      </section>
+
+      <section className="container admin-products-content">
+        {error && (
+          <div className="alert alert-danger" role="alert">
+            {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="alert alert-success" role="status">
+            {success}
+          </div>
+        )}
+
+        <div className="admin-products-toolbar">
+          <div>
+            <h2>Produtos</h2>
+            <p>{products.length} produtos registados</p>
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-success"
+            onClick={openCreateForm}
+            disabled={categories.length === 0}
+          >
+            <i className="bi bi-plus-lg me-2"></i>
+            Adicionar produto
+          </button>
+        </div>
+
+        {showForm && (
+          <div className="admin-product-form-card">
+            <div className="admin-form-heading">
+              <h2>
+                {editingId !== null ? 'Editar produto' : 'Novo produto'}
+              </h2>
+
+              <button
+                type="button"
+                className="admin-close-button"
+                onClick={closeForm}
+                aria-label="Fechar formulário"
+              >
+                <i className="bi bi-x-lg"></i>
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit}>
+              <div className="row g-3">
+                <div className="col-md-8">
+                  <label htmlFor="nome" className="form-label">
+                    Nome do produto *
+                  </label>
+                  <input
+                    id="nome"
+                    name="nome"
+                    type="text"
+                    className="form-control"
+                    value={form.nome}
+                    onChange={handleChange}
+                    maxLength={150}
+                    required
+                  />
+                </div>
+
+                <div className="col-md-4">
+                  <label htmlFor="categoria_id" className="form-label">
+                    Categoria *
+                  </label>
+                  <select
+                    id="categoria_id"
+                    name="categoria_id"
+                    className="form-select"
+                    value={form.categoria_id}
+                    onChange={handleChange}
+                    required
+                  >
+                    <option value={0} disabled>
+                      Seleciona uma categoria
+                    </option>
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.nome}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="col-12">
+                  <label htmlFor="descricao" className="form-label">
+                    Descrição
+                  </label>
+                  <textarea
+                    id="descricao"
+                    name="descricao"
+                    className="form-control"
+                    rows={3}
+                    value={form.descricao}
+                    onChange={handleChange}
+                  />
+                </div>
+
+                <div className="col-md-4">
+                  <label htmlFor="preco" className="form-label">
+                    Preço (€) *
+                  </label>
+                  <input
+                    id="preco"
+                    name="preco"
+                    type="number"
+                    className="form-control"
+                    min="0"
+                    step="0.01"
+                    value={form.preco}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+
+                <div className="col-md-4">
+                  <label htmlFor="stock" className="form-label">
+                    Stock *
+                  </label>
+                  <input
+                    id="stock"
+                    name="stock"
+                    type="number"
+                    className="form-control"
+                    min="0"
+                    step="1"
+                    value={form.stock}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+
+                <div className="col-md-4">
+                  <label htmlFor="imagem" className="form-label">
+                    Caminho da imagem
+                  </label>
+                  <input
+                    id="imagem"
+                    name="imagem"
+                    type="text"
+                    className="form-control"
+                    value={form.imagem}
+                    onChange={handleChange}
+                    maxLength={255}
+                    placeholder="Ex.: /images/produto.jpg"
+                  />
+                </div>
+              </div>
+
+              <div className="admin-form-actions">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={closeForm}
+                  disabled={saving}
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="submit"
+                  className="btn btn-success"
+                  disabled={saving || categories.length === 0}
+                >
+                  {saving ? 'A guardar...' : 'Guardar produto'}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        <div className="admin-products-search">
+          <i className="bi bi-search"></i>
+          <input
+            type="search"
+            placeholder="Pesquisar produto pelo nome..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            aria-label="Pesquisar produtos"
+          />
+        </div>
+
+        {loading ? (
+          <div className="text-center py-5">
+            <div className="spinner-border text-success" role="status">
+              <span className="visually-hidden">A carregar...</span>
+            </div>
+            <p className="mt-3">A carregar produtos...</p>
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="admin-products-empty">
+            <i className="bi bi-box-seam"></i>
+            <h3>Não existem produtos</h3>
+            <p>Não foram encontrados produtos para esta pesquisa.</p>
+          </div>
+        ) : (
+          <div className="admin-products-table-wrapper">
+            <table className="table admin-products-table align-middle">
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  <th>Categoria</th>
+                  <th>Preço</th>
+                  <th>Stock</th>
+                  <th>Estado</th>
+                  <th className="text-end">Ações</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {filteredProducts.map((product) => (
+                  <tr key={product.id}>
+                    <td>
+                      <strong>{product.nome}</strong>
+                      <small className="d-block text-muted">
+                        ID: {product.id}
+                      </small>
+                    </td>
+
+                    <td>{product.categoria_nome}</td>
+
+                    <td>
+                      {Number(product.preco).toLocaleString('pt-PT', {
+                        style: 'currency',
+                        currency: 'EUR',
+                      })}
+                    </td>
+
+                    <td>{product.stock}</td>
+
+                    <td>
+                      <span
+                        className={`admin-product-status ${
+                          product.ativo === 1 ? 'active' : 'inactive'
+                        }`}
+                      >
+                        {product.ativo === 1 ? 'Ativo' : 'Inativo'}
+                      </span>
+                    </td>
+
+                    <td>
+                      <div className="admin-product-actions">
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-success"
+                          onClick={() => openEditForm(product)}
+                          title="Editar produto"
+                          aria-label={`Editar ${product.nome}`}
+                        >
+                          <i className="bi bi-pencil"></i>
+                        </button>
+
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${
+                            product.ativo === 1
+                              ? 'btn-outline-danger'
+                              : 'btn-outline-success'
+                          }`}
+                          onClick={() => void handleToggleStatus(product)}
+                          title={
+                            product.ativo === 1
+                              ? 'Desativar produto'
+                              : 'Ativar produto'
+                          }
+                          aria-label={
+                            product.ativo === 1
+                              ? `Desativar ${product.nome}`
+                              : `Ativar ${product.nome}`
+                          }
+                        >
+                          <i
+                            className={`bi ${
+                              product.ativo === 1
+                                ? 'bi-eye-slash'
+                                : 'bi-eye'
+                            }`}
+                          ></i>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
+
+export default AdminProducts

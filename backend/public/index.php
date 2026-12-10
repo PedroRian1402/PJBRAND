@@ -77,6 +77,15 @@ if ($method === 'GET' && $path === '/orders') {
     exit;
 }
 
+// Rotas administrativas: gestão de produtos
+if (
+    in_array($method, ['GET', 'POST', 'PUT', 'PATCH'], true)
+    && $path === '/admin/products'
+) {
+    require __DIR__ . '/../routes/admin-products.php';
+    exit;
+}
+
 // Rota não encontrada
 http_response_code(404);
 

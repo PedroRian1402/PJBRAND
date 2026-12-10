@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Link } from 'react-router-dom'
 
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
@@ -14,6 +14,7 @@ import OrderConfirmation from './pages/OrderConfirmation'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Profile from './pages/Profile'
+import AdminProducts from './pages/AdminProducts'
 
 import { CartProvider } from './context/CartContext'
 import { AuthProvider } from './context/AuthContext'
@@ -60,9 +61,14 @@ function App() {
                   <div className="container py-5">
                     <h1>Área administrativa</h1>
                     <p>Dashboard em desenvolvimento.</p>
+                    <Link to="/admin/produtos" className="btn btn-success mt-3">
+                      Gerir produtos
+                    </Link>
                   </div>
                 }
               />
+
+              <Route path="/admin/produtos" element={<AdminProducts />} />
             </Route>
           </Routes>
         </main>
