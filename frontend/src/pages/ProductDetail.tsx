@@ -164,11 +164,10 @@ function ProductDetail() {
 
             <div className="detail-stock">
               <i
-                className={`bi ${
-                  product.stock > 0
+                className={`bi ${product.stock > 0
                     ? 'bi-check-circle-fill'
                     : 'bi-x-circle-fill'
-                }`}
+                  }`}
               ></i>
 
               {product.stock > 0
@@ -216,6 +215,7 @@ function ProductDetail() {
                     name: product.name,
                     price: product.price,
                     image: product.image,
+                    stock: product.stock,
                   },
                   quantity,
                 )

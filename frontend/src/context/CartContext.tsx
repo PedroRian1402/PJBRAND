@@ -12,6 +12,7 @@ export type CartItem = {
   price: number
   image: string
   quantity: number
+  stock?: number
 }
 
 type CartContextType = {
@@ -45,20 +46,45 @@ export function CartProvider({ children }: { children: ReactNode }) {
     product: Omit<CartItem, 'quantity'>,
     quantity = 1,
   ) {
+    if (quantity < 1) return
+
+    if (product.stock !== undefined && product.stock <= 0) {
+      return
+    }
+
     setItems((currentItems) => {
       const existingItem = currentItems.find(
         (item) => item.id === product.id,
       )
 
       if (existingItem) {
+        const newQuantity = existingItem.quantity + quantity
+
+        const finalQuantity =
+          product.stock !== undefined
+            ? Math.min(newQuantity, product.stock)
+            : newQuantity
+
         return currentItems.map((item) =>
           item.id === product.id
-            ? { ...item, quantity: item.quantity + quantity }
+            ? {
+                ...item,
+                ...product,
+                quantity: finalQuantity,
+              }
             : item,
         )
       }
 
-      return [...currentItems, { ...product, quantity }]
+      const finalQuantity =
+        product.stock !== undefined
+          ? Math.min(quantity, product.stock)
+          : quantity
+
+      return [
+        ...currentItems,
+        { ...product, quantity: finalQuantity },
+      ]
     })
   }
 
@@ -66,9 +92,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (quantity < 1) return
 
     setItems((currentItems) =>
-      currentItems.map((item) =>
-        item.id === id ? { ...item, quantity } : item,
-      ),
+      currentItems.map((item) => {
+        if (item.id !== id) return item
+
+        const finalQuantity =
+          item.stock !== undefined
+            ? Math.min(quantity, item.stock)
+            : quantity
+
+        return {
+          ...item,
+          quantity: finalQuantity,
+        }
+      }),
     )
   }
 
