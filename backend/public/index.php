@@ -95,6 +95,15 @@ if (
     exit;
 }
 
+// Rotas administrativas: gestão de encomendas
+if (
+    in_array($method, ['GET', 'PATCH'], true)
+    && $path === '/admin/orders'
+) {
+    require __DIR__ . '/../routes/admin-orders.php';
+    exit;
+}
+
 // Rota não encontrada
 http_response_code(404);
 

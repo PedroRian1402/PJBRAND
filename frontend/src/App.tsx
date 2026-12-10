@@ -16,6 +16,7 @@ import Register from './pages/Register'
 import Profile from './pages/Profile'
 import AdminProducts from './pages/AdminProducts'
 import AdminCategories from './pages/AdminCategories'
+import AdminOrders from './pages/AdminOrders'
 
 import { CartProvider } from './context/CartContext'
 import { AuthProvider } from './context/AuthContext'
@@ -71,6 +72,10 @@ function App() {
                       <Link to="/admin/categorias" className="btn btn-outline-success">
                         Gerir categorias
                       </Link>
+
+                      <Link to="/admin/encomendas" className="btn btn-outline-success">
+                        Gerir encomendas
+                      </Link>
                     </div>
                   </div>
                 }
@@ -78,6 +83,7 @@ function App() {
 
               <Route path="/admin/produtos" element={<AdminProducts />} />
               <Route path="/admin/categorias" element={<AdminCategories />} />
+              <Route path="/admin/encomendas" element={<AdminOrders />} />
             </Route>
           </Routes>
         </main>
