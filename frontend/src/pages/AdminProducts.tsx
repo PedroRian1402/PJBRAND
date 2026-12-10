@@ -20,13 +20,18 @@ import {
 
 import './AdminProducts.css'
 
-const emptyForm: AdminProductData = {
+type AdminProductForm = Omit<AdminProductData, 'preco' | 'stock'> & {
+  preco: string
+  stock: string
+}
+
+const emptyForm: AdminProductForm = {
   categoria_id: 0,
   nome: '',
   descricao: '',
-  preco: 0,
+  preco: '0',
   imagem: '',
-  stock: 0,
+  stock: '0',
 }
 
 function AdminProducts() {
@@ -39,7 +44,7 @@ function AdminProducts() {
   const [search, setSearch] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
-  const [form, setForm] = useState<AdminProductData>(emptyForm)
+  const [form, setForm] = useState<AdminProductForm>(emptyForm)
 
   async function loadData() {
     try {
@@ -95,9 +100,9 @@ function AdminProducts() {
       categoria_id: product.categoria_id,
       nome: product.nome,
       descricao: product.descricao ?? '',
-      preco: Number(product.preco),
+      preco: String(product.preco),
       imagem: product.imagem ?? '',
-      stock: Number(product.stock),
+      stock: String(product.stock),
     })
     setSuccess('')
     setError('')
@@ -117,10 +122,7 @@ function AdminProducts() {
 
     setForm((current) => ({
       ...current,
-      [name]:
-        name === 'categoria_id' || name === 'stock' || name === 'preco'
-          ? Number(value)
-          : value,
+      [name]: name === 'categoria_id' ? Number(value) : value,
     }))
   }
 
@@ -130,16 +132,21 @@ function AdminProducts() {
     setError('')
     setSuccess('')
 
+    const preco = Number(form.preco)
+    const stock = Number(form.stock)
+
     if (!form.categoria_id || form.nome.trim() === '') {
       setError('Preenche o nome e seleciona uma categoria.')
       return
     }
 
     if (
-      !Number.isFinite(form.preco) ||
-      form.preco < 0 ||
-      !Number.isInteger(form.stock) ||
-      form.stock < 0
+      form.preco.trim() === '' ||
+      !Number.isFinite(preco) ||
+      preco < 0 ||
+      form.stock.trim() === '' ||
+      !Number.isInteger(stock) ||
+      stock < 0
     ) {
       setError('Verifica o preço e a quantidade em stock.')
       return
@@ -149,10 +156,12 @@ function AdminProducts() {
       setSaving(true)
 
       const productData: AdminProductData = {
-        ...form,
+        categoria_id: form.categoria_id,
         nome: form.nome.trim(),
         descricao: form.descricao.trim(),
+        preco,
         imagem: form.imagem.trim(),
+        stock,
       }
 
       if (editingId !== null) {
