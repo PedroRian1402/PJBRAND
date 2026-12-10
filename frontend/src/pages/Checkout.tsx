@@ -1,11 +1,76 @@
-
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
+import { useAuth } from '../context/AuthContext'
+import { createOrder } from '../services/orderService'
+import type { CreateOrderRequest } from '../services/orderService'
 import './Checkout.css'
 
 function Checkout() {
-    const { items, subtotal } = useCart()
+    const { items, subtotal, clearCart } = useCart()
+    const { user } = useAuth()
     const navigate = useNavigate()
+
+    const [loading, setLoading] = useState(false)
+    const [errorMessage, setErrorMessage] = useState('')
+
+    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault()
+        setErrorMessage('')
+
+        const formData = new FormData(event.currentTarget)
+
+        const metodo = formData.get('payment')
+
+        if (
+            metodo !== 'cartao' &&
+            metodo !== 'referencia' &&
+            metodo !== 'contra_entrega'
+        ) {
+            setErrorMessage('Seleciona um método de pagamento.')
+            return
+        }
+
+        const orderData: CreateOrderRequest = {
+            telefone_contacto: String(formData.get('phone') ?? '').trim(),
+            morada_envio: String(formData.get('address') ?? '').trim(),
+            codigo_postal: String(formData.get('postalCode') ?? '').trim(),
+            cidade: String(formData.get('city') ?? '').trim(),
+            pais: 'Portugal',
+            metodo,
+            items: items.map((item) => ({
+                product_id: item.id,
+                quantity: item.quantity,
+            })),
+        }
+
+        try {
+            setLoading(true)
+
+            const order = await createOrder(orderData)
+
+            clearCart()
+
+            navigate('/encomenda-confirmada', {
+                state: { order },
+            })
+        } catch (error) {
+            const apiError = error as {
+                response?: {
+                    data?: {
+                        message?: string
+                    }
+                }
+            }
+
+            setErrorMessage(
+                apiError.response?.data?.message ||
+                'Não foi possível criar a encomenda. Tenta novamente.'
+            )
+        } finally {
+            setLoading(false)
+        }
+    }
 
     if (items.length === 0) {
         return (
@@ -30,7 +95,7 @@ function Checkout() {
 
                 <div className="row g-4">
                     <div className="col-lg-7">
-                        <form className="checkout-form">
+                        <form className="checkout-form" onSubmit={handleSubmit}>
                             <section className="checkout-section">
                                 <h2>Dados pessoais</h2>
 
@@ -41,8 +106,8 @@ function Checkout() {
                                             type="text"
                                             id="name"
                                             className="form-control"
-                                            placeholder="O teu nome"
-                                            required
+                                            value={user?.nome ?? ''}
+                                            readOnly
                                         />
                                     </div>
 
@@ -52,8 +117,8 @@ function Checkout() {
                                             type="email"
                                             id="email"
                                             className="form-control"
-                                            placeholder="email@exemplo.pt"
-                                            required
+                                            value={user?.email ?? ''}
+                                            readOnly
                                         />
                                     </div>
 
@@ -62,6 +127,7 @@ function Checkout() {
                                         <input
                                             type="tel"
                                             id="phone"
+                                            name="phone"
                                             className="form-control"
                                             placeholder="912 345 678"
                                             required
@@ -79,6 +145,7 @@ function Checkout() {
                                         <input
                                             type="text"
                                             id="address"
+                                            name="address"
                                             className="form-control"
                                             placeholder="Rua, número e andar"
                                             required
@@ -90,6 +157,7 @@ function Checkout() {
                                         <input
                                             type="text"
                                             id="postalCode"
+                                            name="postalCode"
                                             className="form-control"
                                             placeholder="0000-000"
                                             required
@@ -101,6 +169,7 @@ function Checkout() {
                                         <input
                                             type="text"
                                             id="city"
+                                            name="city"
                                             className="form-control"
                                             placeholder="Localidade"
                                             required
@@ -116,24 +185,12 @@ function Checkout() {
                                     <input
                                         type="radio"
                                         name="payment"
-                                        value="mbway"
+                                        value="cartao"
                                         required
                                     />
                                     <span>
-                                        <strong>MB WAY</strong>
-                                        <small>Pagamento através de MB WAY</small>
-                                    </span>
-                                </label>
-
-                                <label className="payment-option">
-                                    <input
-                                        type="radio"
-                                        name="payment"
-                                        value="card"
-                                    />
-                                    <span>
                                         <strong>Cartão bancário</strong>
-                                        <small>Visa ou Mastercard</small>
+                                        <small>Pagamento simulado com cartão</small>
                                     </span>
                                 </label>
 
@@ -141,24 +198,41 @@ function Checkout() {
                                     <input
                                         type="radio"
                                         name="payment"
-                                        value="transfer"
+                                        value="referencia"
                                     />
                                     <span>
-                                        <strong>Transferência bancária</strong>
-                                        <small>Pagamento por transferência</small>
+                                        <strong>Referência de pagamento</strong>
+                                        <small>Referência de pagamento simulada</small>
+                                    </span>
+                                </label>
+
+                                <label className="payment-option">
+                                    <input
+                                        type="radio"
+                                        name="payment"
+                                        value="contra_entrega"
+                                    />
+                                    <span>
+                                        <strong>Contraentrega</strong>
+                                        <small>Pagamento no momento da entrega (simulado)</small>
                                     </span>
                                 </label>
                             </section>
 
+                            {errorMessage && (
+                                <div className="alert alert-danger" role="alert">
+                                    {errorMessage}
+                                </div>
+                            )}
+
                             <button
                                 type="submit"
                                 className="btn btn-success checkout-submit"
-                                onClick={(event) => {
-                                    event.preventDefault()
-                                    navigate('/encomenda-confirmada')
-                                }}
+                                disabled={loading}
                             >
-                                Confirmar dados da encomenda
+                                {loading
+                                    ? 'A processar encomenda...'
+                                    : 'Confirmar encomenda'}
                             </button>
                         </form>
                     </div>
@@ -197,7 +271,7 @@ function Checkout() {
 
                             <div className="checkout-total-row">
                                 <span>Envio</span>
-                                <span>A calcular</span>
+                                <span>Grátis</span>
                             </div>
 
                             <div className="checkout-grand-total">
