@@ -76,15 +76,26 @@ try {
         }
 
         $categoryStmt = $pdo->prepare(
-            'SELECT id FROM categories WHERE id = :id'
+            'SELECT id, ativo FROM categories WHERE id = :id'
         );
         $categoryStmt->execute(['id' => $categoriaId]);
 
-        if (!$categoryStmt->fetch()) {
+        $category = $categoryStmt->fetch();
+
+        if (!$category) {
             http_response_code(400);
             echo json_encode([
                 'success' => false,
                 'message' => 'A categoria selecionada não existe.'
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        if ((int) $category['ativo'] !== 1) {
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Não é possível associar produtos a uma categoria inativa.'
             ], JSON_UNESCAPED_UNICODE);
             exit;
         }
@@ -188,7 +199,6 @@ try {
         'success' => false,
         'message' => 'Método não permitido.'
     ], JSON_UNESCAPED_UNICODE);
-
 } catch (PDOException $e) {
     error_log('Erro na gestão de produtos: ' . $e->getMessage());
 

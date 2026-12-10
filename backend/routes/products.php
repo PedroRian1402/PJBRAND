@@ -18,7 +18,7 @@ try {
             c.nome AS categoria_nome
         FROM products p
         INNER JOIN categories c ON p.categoria_id = c.id
-        WHERE p.ativo = 1
+        WHERE p.ativo = 1 AND c.ativo = 1
         ORDER BY p.id ASC'
     );
 
@@ -28,7 +28,6 @@ try {
         'success' => true,
         'data' => $products
     ], JSON_UNESCAPED_UNICODE);
-
 } catch (PDOException $e) {
     error_log('Erro ao consultar produtos: ' . $e->getMessage());
 
