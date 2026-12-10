@@ -15,6 +15,7 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Profile from './pages/Profile'
 import AdminProducts from './pages/AdminProducts'
+import AdminCategories from './pages/AdminCategories'
 
 import { CartProvider } from './context/CartContext'
 import { AuthProvider } from './context/AuthContext'
@@ -60,15 +61,23 @@ function App() {
                 element={
                   <div className="container py-5">
                     <h1>Área administrativa</h1>
-                    <p>Dashboard em desenvolvimento.</p>
-                    <Link to="/admin/produtos" className="btn btn-success mt-3">
-                      Gerir produtos
-                    </Link>
+                    <p>Painel de gestão da PJBRAND.</p>
+
+                    <div className="d-flex flex-wrap gap-3 mt-3">
+                      <Link to="/admin/produtos" className="btn btn-success">
+                        Gerir produtos
+                      </Link>
+
+                      <Link to="/admin/categorias" className="btn btn-outline-success">
+                        Gerir categorias
+                      </Link>
+                    </div>
                   </div>
                 }
               />
 
               <Route path="/admin/produtos" element={<AdminProducts />} />
+              <Route path="/admin/categorias" element={<AdminCategories />} />
             </Route>
           </Routes>
         </main>
