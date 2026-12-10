@@ -67,6 +67,11 @@ if ($method === 'PUT' && $path === '/me/password') {
     exit;
 }
 
+if ($method === 'POST' && $path === '/orders') {
+    require __DIR__ . '/../routes/orders.php';
+    exit;
+}
+
 // Rota não encontrada
 http_response_code(404);
 
