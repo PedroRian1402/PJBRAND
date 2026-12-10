@@ -72,6 +72,11 @@ if ($method === 'POST' && $path === '/orders') {
     exit;
 }
 
+if ($method === 'GET' && $path === '/orders') {
+    require __DIR__ . '/../routes/order-history.php';
+    exit;
+}
+
 // Rota não encontrada
 http_response_code(404);
 

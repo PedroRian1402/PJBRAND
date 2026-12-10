@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type SubmitEvent } from 'react'
 import axios from 'axios'
 
 import { useAuth } from '../context/AuthContext'
@@ -10,6 +10,10 @@ import {
     updateAddress,
     deleteAddress,
 } from '../services/addressService'
+import {
+    type Order,
+    getOrderHistory,
+} from '../services/orderService'
 
 function Profile() {
     const { user, updateProfile, updatePassword } = useAuth()
@@ -37,6 +41,10 @@ function Profile() {
     const [editingAddressId, setEditingAddressId] = useState<number | null>(null)
     const [deletingAddressId, setDeletingAddressId] = useState<number | null>(null)
 
+    const [orders, setOrders] = useState<Order[]>([])
+    const [loadingOrders, setLoadingOrders] = useState(true)
+    const [orderError, setOrderError] = useState('')
+
     const [morada, setMorada] = useState('')
     const [codigoPostal, setCodigoPostal] = useState('')
     const [cidade, setCidade] = useState('')
@@ -57,7 +65,24 @@ function Profile() {
         loadAddresses()
     }, [])
 
-    async function handleProfileSubmit(event: FormEvent<HTMLFormElement>) {
+    useEffect(() => {
+        async function loadOrders() {
+            try {
+                const data = await getOrderHistory()
+                setOrders(data)
+            } catch {
+                setOrderError(
+                    'Não foi possível carregar o histórico de encomendas.',
+                )
+            } finally {
+                setLoadingOrders(false)
+            }
+        }
+
+        loadOrders()
+    }, [])
+
+    async function handleProfileSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
 
         setProfileMessage('')
@@ -81,7 +106,7 @@ function Profile() {
         }
     }
 
-    async function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
+    async function handlePasswordSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
 
         setPasswordMessage('')
@@ -148,7 +173,7 @@ function Profile() {
         setAddressError('')
     }
 
-    async function handleAddressSubmit(event: FormEvent<HTMLFormElement>) {
+    async function handleAddressSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
 
         setAddressMessage('')
@@ -468,6 +493,111 @@ function Profile() {
                                 </button>
                             )}
                         </form>
+                    </div>
+
+                    <div className="card border-0 shadow-sm p-4 mb-4">
+                        <h2 className="h4 fw-bold mb-4">Histórico de encomendas</h2>
+
+                        {loadingOrders ? (
+                            <p className="text-muted mb-0">
+                                A carregar histórico de encomendas...
+                            </p>
+                        ) : orderError ? (
+                            <div className="alert alert-danger mb-0" role="alert">
+                                {orderError}
+                            </div>
+                        ) : orders.length === 0 ? (
+                            <p className="text-muted mb-0">
+                                Ainda não tens encomendas.
+                            </p>
+                        ) : (
+                            <div className="d-flex flex-column gap-4">
+                                {orders.map((order) => (
+                                    <div key={order.id} className="border rounded p-3">
+                                        <div className="d-flex flex-column flex-md-row justify-content-between gap-2 mb-3">
+                                            <div>
+                                                <h3 className="h6 fw-bold mb-1">
+                                                    Encomenda #{order.id}
+                                                </h3>
+                                                <small className="text-muted">
+                                                    {new Date(order.data).toLocaleString('pt-PT')}
+                                                </small>
+                                            </div>
+
+                                            <div className="text-md-end">
+                                                <span className="badge bg-secondary">
+                                                    {order.estado.replaceAll('_', ' ')}
+                                                </span>
+                                                <p className="fw-bold mb-0 mt-2">
+                                                    {order.total.toFixed(2)} €
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <hr />
+
+                                        <h4 className="h6 fw-semibold mb-3">Produtos</h4>
+
+                                        {order.items.map((item, index) => (
+                                            <div
+                                                key={`${order.id}-${item.product_id}-${index}`}
+                                                className="d-flex justify-content-between gap-3 mb-2"
+                                            >
+                                                <div>
+                                                    <span className="fw-medium">
+                                                        {item.produto ?? 'Produto indisponível'}
+                                                    </span>
+                                                    <small className="text-muted d-block">
+                                                        Quantidade: {item.quantidade}
+                                                    </small>
+                                                </div>
+
+                                                <span className="text-nowrap">
+                                                    {item.subtotal.toFixed(2)} €
+                                                </span>
+                                            </div>
+                                        ))}
+
+                                        <hr />
+
+                                        <div className="d-flex justify-content-between mb-1">
+                                            <span className="text-muted">Subtotal</span>
+                                            <span>{order.subtotal.toFixed(2)} €</span>
+                                        </div>
+
+                                        <div className="d-flex justify-content-between mb-2">
+                                            <span className="text-muted">Envio</span>
+                                            <span>{order.custo_envio.toFixed(2)} €</span>
+                                        </div>
+
+                                        <div className="d-flex justify-content-between fw-bold">
+                                            <span>Total</span>
+                                            <span>{order.total.toFixed(2)} €</span>
+                                        </div>
+
+                                        <hr />
+
+                                        <div className="small text-muted">
+                                            <p className="mb-1">
+                                                <strong>Pagamento:</strong>{' '}
+                                                {order.metodo_pagamento === 'cartao'
+                                                    ? 'Cartão bancário'
+                                                    : order.metodo_pagamento === 'referencia'
+                                                        ? 'Referência de pagamento'
+                                                        : order.metodo_pagamento === 'contra_entrega'
+                                                            ? 'Contraentrega'
+                                                            : 'Não disponível'}
+                                            </p>
+
+                                            <p className="mb-0">
+                                                <strong>Estado do pagamento:</strong>{' '}
+                                                {order.estado_pagamento ?? 'Não disponível'}
+                                            </p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     <div className="card border-0 shadow-sm p-4">
