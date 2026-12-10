@@ -86,6 +86,15 @@ if (
     exit;
 }
 
+// Rotas administrativas: gestão de categorias
+if (
+    in_array($method, ['GET', 'POST', 'PUT', 'PATCH'], true)
+    && $path === '/admin/categories'
+) {
+    require __DIR__ . '/../routes/admin-categories.php';
+    exit;
+}
+
 // Rota não encontrada
 http_response_code(404);
 

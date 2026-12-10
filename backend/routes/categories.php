@@ -6,6 +6,7 @@ try {
     $stmt = $pdo->query(
         'SELECT id, nome, descricao, created_at
          FROM categories
+         WHERE ativo = 1
          ORDER BY nome ASC'
     );
 
