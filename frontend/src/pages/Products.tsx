@@ -15,7 +15,6 @@ type Product = {
   stock: number
 }
 
-
 function Products() {
   const [search, setSearch] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
@@ -27,6 +26,7 @@ function Products() {
   const [error, setError] = useState('')
   const [categories, setCategories] = useState<string[]>(['Todos'])
 
+  // Carregar categorias
   useEffect(() => {
     async function loadCategories() {
       try {
@@ -44,6 +44,7 @@ function Products() {
     loadCategories()
   }, [])
 
+  // Carregar produtos
   useEffect(() => {
     async function loadProducts() {
       try {
@@ -63,7 +64,6 @@ function Products() {
         }))
 
         setProducts(formattedProducts)
-
       } catch (error) {
         console.error('Erro ao carregar produtos:', error)
         setError('Não foi possível carregar os produtos.')
@@ -75,11 +75,18 @@ function Products() {
     loadProducts()
   }, [])
 
+  // Pesquisar, filtrar e ordenar produtos
   const filteredProducts = useMemo(() => {
+    const normalizedSearch = search.trim().toLocaleLowerCase('pt-PT')
+
     let result = products.filter((product) => {
-      const matchesSearch = product.name
-        .toLowerCase()
-        .includes(search.toLowerCase())
+      const matchesSearch = [
+        product.name,
+        product.category,
+        product.description,
+      ].some((value) =>
+        value.toLocaleLowerCase('pt-PT').includes(normalizedSearch)
+      )
 
       const matchesCategory =
         category === 'Todos' || product.category === category
@@ -95,12 +102,15 @@ function Products() {
     } else if (sort === 'price-desc') {
       result = [...result].sort((a, b) => b.price - a.price)
     } else if (sort === 'name') {
-      result = [...result].sort((a, b) => a.name.localeCompare(b.name))
+      result = [...result].sort((a, b) =>
+        a.name.localeCompare(b.name, 'pt-PT')
+      )
     }
 
     return result
   }, [products, search, category, maxPrice, sort])
 
+  // Limpar filtros
   function clearFilters() {
     setSearch('')
     setSearchParams({})
@@ -108,11 +118,26 @@ function Products() {
     setSort('default')
   }
 
+  // Alterar categoria mantendo os restantes parâmetros do URL
+  function handleCategoryChange(item: string) {
+    const nextParams = new URLSearchParams(searchParams)
+
+    if (item === 'Todos') {
+      nextParams.delete('categoria')
+    } else {
+      nextParams.set('categoria', item)
+    }
+
+    setSearchParams(nextParams)
+  }
+
   return (
     <div className="products-page">
       <section className="catalog-header">
         <div className="container">
-          <span className="section-eyebrow">Descobre a nossa seleção</span>
+          <span className="section-eyebrow">
+            Descobre a nossa seleção
+          </span>
           <h1>Os nossos produtos</h1>
           <p>Encontra tudo o que os teus animais precisam.</p>
         </div>
@@ -133,6 +158,7 @@ function Products() {
             {error}
           </div>
         )}
+
         <div className="catalog-toolbar">
           <div className="catalog-search">
             <i className="bi bi-search"></i>
@@ -141,7 +167,7 @@ function Products() {
               placeholder="Pesquisar produtos..."
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              aria-label="Pesquisar produtos"
+              aria-label="Pesquisar produtos por nome, categoria ou descrição"
             />
           </div>
 
@@ -166,7 +192,9 @@ function Products() {
               <div className="catalog-filters">
                 <div className="filter-heading">
                   <h2>Filtros</h2>
-                  <button onClick={clearFilters}>Limpar</button>
+                  <button type="button" onClick={clearFilters}>
+                    Limpar
+                  </button>
                 </div>
 
                 <div className="filter-group">
@@ -174,20 +202,13 @@ function Products() {
 
                   {categories.map((item) => (
                     <button
+                      type="button"
                       key={item}
-                      className={`category-filter ${category === item ? 'active' : ''
-                        }`}
-                      onClick={() => {
-                        const nextParams = new URLSearchParams(searchParams)
-
-                        if (item === 'Todos') {
-                          nextParams.delete('categoria')
-                        } else {
-                          nextParams.set('categoria', item)
-                        }
-
-                        setSearchParams(nextParams)
-                      }}
+                      className={`category-filter ${
+                        category === item ? 'active' : ''
+                      }`}
+                      onClick={() => handleCategoryChange(item)}
+                      aria-pressed={category === item}
                     >
                       {item}
                     </button>
@@ -215,7 +236,9 @@ function Products() {
               <div className="catalog-results">
                 <p>
                   <strong>{filteredProducts.length}</strong>{' '}
-                  {filteredProducts.length === 1 ? 'produto encontrado' : 'produtos encontrados'}
+                  {filteredProducts.length === 1
+                    ? 'produto encontrado'
+                    : 'produtos encontrados'}
                 </p>
               </div>
 
@@ -229,7 +252,10 @@ function Products() {
                           className="catalog-product-image"
                         >
                           {product.image ? (
-                            <img src={product.image} alt={product.name} />
+                            <img
+                              src={product.image}
+                              alt={product.name}
+                            />
                           ) : (
                             <div
                               className="d-flex align-items-center justify-content-center bg-light text-secondary h-100"
@@ -274,8 +300,14 @@ function Products() {
                 <div className="catalog-empty">
                   <i className="bi bi-search"></i>
                   <h3>Não encontrámos produtos</h3>
-                  <p>Tenta alterar a pesquisa ou os filtros selecionados.</p>
-                  <button className="btn btn-success" onClick={clearFilters}>
+                  <p>
+                    Tenta alterar a pesquisa ou os filtros selecionados.
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-success"
+                    onClick={clearFilters}
+                  >
                     Limpar filtros
                   </button>
                 </div>

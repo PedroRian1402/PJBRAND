@@ -125,7 +125,7 @@ function ProductDetail() {
   }
 
   return (
-  <>
+    <>
       {successMessage && (
         <div
           className="toast-container position-fixed bottom-0 end-0 p-3"
@@ -211,9 +211,13 @@ function ProductDetail() {
               </div>
 
               <div className="detail-quantity">
-                <label htmlFor="quantity">Quantidade</label>
+                <span className="detail-quantity-label">Quantidade</span>
 
-                <div className="quantity-control">
+                <div
+                  className="quantity-control"
+                  role="group"
+                  aria-label="Quantidade"
+                >
                   <button
                     onClick={() =>
                       setQuantity((q) => Math.max(1, q - 1))
@@ -295,8 +299,8 @@ function ProductDetail() {
           </div>
         </div>
       </div>
-       </>
-      )
+    </>
+  )
 }
 
-      export default ProductDetail
+export default ProductDetail
