@@ -11,6 +11,7 @@ import {
 } from '../services/adminOrderService'
 
 import './AdminOrders.css'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 const orderStatuses: { value: AdminOrderStatus; label: string }[] = [
     { value: 'pendente', label: 'Pendente' },
@@ -95,6 +96,9 @@ function AdminOrders() {
     const [saving, setSaving] = useState(false)
     const [success, setSuccess] = useState('')
     const [updateError, setUpdateError] = useState('')
+    const [confirmationStep, setConfirmationStep] = useState<
+        'cancel-warning' | 'status-change' | null
+    >(null)
 
     async function loadOrders() {
         try {
@@ -167,25 +171,26 @@ function AdminOrders() {
         setSuccess('')
     }
 
-    async function handleUpdateStatus() {
+    function handleUpdateStatus() {
         if (!selectedOrder || newStatus === selectedOrder.estado) {
             return
         }
 
-        if (
-            newStatus === 'cancelada' &&
-            !window.confirm(
-                'Tem a certeza de que pretende cancelar esta encomenda? Esta ação irá repor o stock dos produtos e não poderá ser revertida.'
-            )
-        ) {
+        if (newStatus === 'cancelada') {
+            setConfirmationStep('cancel-warning')
+        } else {
+            setConfirmationStep('status-change')
+        }
+    }
+
+    async function confirmUpdateStatus() {
+        if (confirmationStep === 'cancel-warning') {
+            setConfirmationStep('status-change')
             return
         }
 
-        if (
-            !window.confirm(
-                `Confirma a alteração do estado para "${getStatusLabel(newStatus)}"?`
-            )
-        ) {
+        if (!selectedOrder || newStatus === selectedOrder.estado) {
+            setConfirmationStep(null)
             return
         }
 
@@ -208,6 +213,7 @@ function AdminOrders() {
             setUpdateError(getErrorMessage(err))
         } finally {
             setSaving(false)
+            setConfirmationStep(null)
         }
     }
 
@@ -562,6 +568,32 @@ function AdminOrders() {
                     </section>
                 )}
             </section>
+
+            {confirmationStep !== null && selectedOrder && (
+                <ConfirmDialog
+                    title={
+                        confirmationStep === 'cancel-warning'
+                            ? 'Atenção: cancelar encomenda'
+                            : 'Confirmar alteração de estado'
+                    }
+                    message={
+                        confirmationStep === 'cancel-warning'
+                            ? 'Tens a certeza de que pretendes cancelar esta encomenda? Esta operação irá repor o stock dos produtos e não poderá ser revertida.'
+                            : `Confirma a alteração do estado da encomenda #${selectedOrder.id} para "${getStatusLabel(newStatus)}"?`
+                    }
+                    confirmText={
+                        confirmationStep === 'cancel-warning'
+                            ? 'Continuar'
+                            : newStatus === 'cancelada'
+                                ? 'Cancelar encomenda'
+                                : 'Confirmar alteração'
+                    }
+                    variant="danger"
+                    loading={saving}
+                    onConfirm={confirmUpdateStatus}
+                    onCancel={() => setConfirmationStep(null)}
+                />
+            )}
         </main>
     )
 }

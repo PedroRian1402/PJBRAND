@@ -5,6 +5,21 @@ require_once __DIR__ . '/../config/api.php';
 $method = $_SERVER['REQUEST_METHOD'];
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
+// Rota pública para apresentar imagens dos produtos
+if (
+    $method === 'GET' &&
+    preg_match(
+        '#^/product-images/([a-f0-9]{32}\.(?:jpg|png|webp))$#i',
+        $path,
+        $matches
+    )
+) {
+    $imageFilename = $matches[1];
+
+    require __DIR__ . '/../routes/product-image.php';
+    exit;
+}
+
 // Rota: GET /categories
 if ($method === 'GET' && $path === '/categories') {
     require __DIR__ . '/../routes/categories.php';

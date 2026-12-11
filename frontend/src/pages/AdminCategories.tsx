@@ -17,6 +17,7 @@ import {
 } from '../services/adminCategoryService'
 
 import './AdminCategories.css'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 type CategoryForm = {
     nome: string
@@ -38,6 +39,8 @@ function AdminCategories() {
     const [showForm, setShowForm] = useState(false)
     const [editingId, setEditingId] = useState<number | null>(null)
     const [form, setForm] = useState<CategoryForm>(emptyForm)
+    const [categoryToToggle, setCategoryToToggle] = useState<AdminCategory | null>(null)
+    const [updatingStatus, setUpdatingStatus] = useState(false)
 
     async function loadCategories() {
         try {
@@ -172,19 +175,19 @@ function AdminCategories() {
         }
     }
 
-    async function handleToggleStatus(category: AdminCategory) {
+    function handleToggleStatus(category: AdminCategory) {
+        setCategoryToToggle(category)
+    }
+
+    async function confirmToggleStatus() {
+        if (!categoryToToggle) return
+
+        const category = categoryToToggle
         const newStatus = category.ativo === 1 ? 0 : 1
-
-        const confirmed = window.confirm(
-            newStatus === 1
-                ? `Queres ativar a categoria "${category.nome}"?`
-                : `Queres desativar a categoria "${category.nome}"?`
-        )
-
-        if (!confirmed) return
 
         setError('')
         setSuccess('')
+        setUpdatingStatus(true)
 
         try {
             await updateCategoryStatus(category.id, newStatus)
@@ -199,6 +202,9 @@ function AdminCategories() {
                 : null
 
             setError(message || 'Não foi possível alterar o estado da categoria.')
+        } finally {
+            setUpdatingStatus(false)
+            setCategoryToToggle(null)
         }
     }
 
@@ -420,6 +426,30 @@ function AdminCategories() {
                     </div>
                 )}
             </section>
+
+            {categoryToToggle && (
+                <ConfirmDialog
+                    title={
+                        categoryToToggle.ativo === 1
+                            ? 'Desativar categoria'
+                            : 'Ativar categoria'
+                    }
+                    message={
+                        categoryToToggle.ativo === 1
+                            ? `Tens a certeza de que pretendes desativar a categoria "${categoryToToggle.nome}"?`
+                            : `Queres ativar a categoria "${categoryToToggle.nome}"?`
+                    }
+                    confirmText={
+                        categoryToToggle.ativo === 1 ? 'Desativar' : 'Ativar'
+                    }
+                    variant={
+                        categoryToToggle.ativo === 1 ? 'danger' : 'success'
+                    }
+                    loading={updatingStatus}
+                    onConfirm={confirmToggleStatus}
+                    onCancel={() => setCategoryToToggle(null)}
+                />
+            )}
         </div>
     )
 }

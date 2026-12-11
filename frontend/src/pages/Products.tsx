@@ -57,7 +57,7 @@ function Products() {
           category: product.categoria_nome,
           description: product.descricao || 'Sem descrição disponível',
           price: Number(product.preco),
-          image: getProductImage(product.id, product.imagem),
+          image: getProductImage(product.imagem),
           stock: Number(product.stock),
         }))
 
@@ -217,7 +217,17 @@ function Products() {
                           to={`/produto/${product.id}`}
                           className="catalog-product-image"
                         >
-                          <img src={product.image} alt={product.name} />
+                          {product.image ? (
+                            <img src={product.image} alt={product.name} />
+                          ) : (
+                            <div
+                              className="d-flex align-items-center justify-content-center bg-light text-secondary h-100"
+                              role="img"
+                              aria-label={`Imagem indisponível: ${product.name}`}
+                            >
+                              <i className="bi bi-image fs-1"></i>
+                            </div>
+                          )}
                         </Link>
 
                         <div className="product-info">

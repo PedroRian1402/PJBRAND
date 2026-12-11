@@ -1,9 +1,9 @@
-
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import './ProductDetail.css'
 import { useCart } from '../context/CartContext'
 import { getProducts } from '../services/productService'
+import { getProductImage } from '../services/productImages'
 
 type Product = {
   id: number
@@ -15,18 +15,6 @@ type Product = {
   stock: number
 }
 
-const productImages: Record<number, string> = {
-  1: 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=800',
-  2: 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?w=800',
-  3: 'https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=800',
-  4: 'https://images.unsplash.com/photo-1513360371669-4adf3dd7dff8?w=800',
-  5: 'https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=800',
-  6: 'https://images.unsplash.com/photo-1535294435445-d7249524ef2e?w=800',
-  7: 'https://images.unsplash.com/photo-1601758228041-f3b2795255f1?w=800',
-  8: 'https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=800',
-  9: 'https://images.unsplash.com/photo-1742520660892-3f1143f6aae4?w=800',
-}
-
 function ProductDetail() {
   const { id } = useParams()
   const { addToCart } = useCart()
@@ -35,6 +23,7 @@ function ProductDetail() {
   const [quantity, setQuantity] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -63,10 +52,7 @@ function ProductDetail() {
           category: foundProduct.categoria_nome,
           description: foundProduct.descricao || 'Sem descrição disponível',
           price: Number(foundProduct.preco),
-          image:
-            foundProduct.imagem ||
-            productImages[foundProduct.id] ||
-            '',
+          image: getProductImage(foundProduct.imagem),
           stock: Number(foundProduct.stock),
         }
 
@@ -92,6 +78,16 @@ function ProductDetail() {
       cancelled = true
     }
   }, [id])
+
+  useEffect(() => {
+    if (!successMessage) return
+
+    const timeoutId = window.setTimeout(() => {
+      setSuccessMessage('')
+    }, 3000)
+
+    return () => window.clearTimeout(timeoutId)
+  }, [successMessage])
 
   if (loading) {
     return (
@@ -129,138 +125,178 @@ function ProductDetail() {
   }
 
   return (
-    <div className="product-detail-page">
-      <div className="container">
-        <nav className="product-breadcrumb">
-          <Link to="/">Início</Link>
-          <span>/</span>
-          <Link to="/produtos">Produtos</Link>
-          <span>/</span>
-          <span>{product.name}</span>
-        </nav>
+  <>
+      {successMessage && (
+        <div
+          className="toast-container position-fixed bottom-0 end-0 p-3"
+          style={{ zIndex: 1090 }}
+        >
+          <div
+            className="toast show text-bg-success"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <div className="d-flex align-items-center">
+              <div className="toast-body">
+                <i className="bi bi-check-circle-fill me-2"></i>
+                {successMessage}
+              </div>
 
-        <div className="row g-5 product-detail-content">
-          <div className="col-lg-6">
-            <div className="product-detail-image">
-              <img src={product.image} alt={product.name} />
+              <button
+                type="button"
+                className="btn-close btn-close-white me-2"
+                aria-label="Fechar notificação"
+                onClick={() => setSuccessMessage('')}
+              ></button>
             </div>
           </div>
+        </div>
+      )}
 
-          <div className="col-lg-6">
-            <span className="detail-category">{product.category}</span>
+      <div className="product-detail-page">
+        <div className="container">
+          <nav className="product-breadcrumb">
+            <Link to="/">Início</Link>
+            <span>/</span>
+            <Link to="/produtos">Produtos</Link>
+            <span>/</span>
+            <span>{product.name}</span>
+          </nav>
 
-            <h1>{product.name}</h1>
-
-            <p className="detail-description">
-              {product.description}
-            </p>
-
-            <div className="detail-price">
-              {product.price.toLocaleString('pt-PT', {
-                style: 'currency',
-                currency: 'EUR',
-              })}
+          <div className="row g-5 product-detail-content">
+            <div className="col-lg-6">
+              <div className="product-detail-image">
+                {product.image ? (
+                  <img src={product.image} alt={product.name} />
+                ) : (
+                  <div
+                    className="d-flex align-items-center justify-content-center bg-light text-secondary h-100"
+                    role="img"
+                    aria-label={`Imagem indisponível: ${product.name}`}
+                  >
+                    <i className="bi bi-image fs-1"></i>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="detail-stock">
-              <i
-                className={`bi ${product.stock > 0
+            <div className="col-lg-6">
+              <span className="detail-category">{product.category}</span>
+
+              <h1>{product.name}</h1>
+
+              <p className="detail-description">
+                {product.description}
+              </p>
+
+              <div className="detail-price">
+                {product.price.toLocaleString('pt-PT', {
+                  style: 'currency',
+                  currency: 'EUR',
+                })}
+              </div>
+
+              <div className="detail-stock">
+                <i
+                  className={`bi ${product.stock > 0
                     ? 'bi-check-circle-fill'
                     : 'bi-x-circle-fill'
-                  }`}
-              ></i>
+                    }`}
+                ></i>
 
-              {product.stock > 0
-                ? `${product.stock} unidades disponíveis`
-                : 'Esgotado'}
-            </div>
-
-            <div className="detail-quantity">
-              <label htmlFor="quantity">Quantidade</label>
-
-              <div className="quantity-control">
-                <button
-                  onClick={() =>
-                    setQuantity((q) => Math.max(1, q - 1))
-                  }
-                  disabled={quantity <= 1}
-                  aria-label="Diminuir quantidade"
-                >
-                  −
-                </button>
-
-                <span>{quantity}</span>
-
-                <button
-                  onClick={() =>
-                    setQuantity((q) =>
-                      Math.min(product.stock, q + 1),
-                    )
-                  }
-                  disabled={quantity >= product.stock}
-                  aria-label="Aumentar quantidade"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-
-            <button
-              className="btn btn-success detail-add-button"
-              disabled={product.stock === 0 || quantity > product.stock}
-              onClick={() => {
-                addToCart(
-                  {
-                    id: product.id,
-                    name: product.name,
-                    price: product.price,
-                    image: product.image,
-                    stock: product.stock,
-                  },
-                  quantity,
-                )
-
-                alert(
-                  `${quantity} unidade(s) de ${product.name} adicionada(s) ao carrinho!`,
-                )
-              }}
-            >
-              <i className="bi bi-cart-plus me-2"></i>
-              Adicionar ao carrinho
-            </button>
-
-            <div className="detail-features">
-              <div>
-                <i className="bi bi-truck"></i>
-                Entrega em Portugal
+                {product.stock > 0
+                  ? `${product.stock} unidades disponíveis`
+                  : 'Esgotado'}
               </div>
 
-              <div>
-                <i className="bi bi-shield-check"></i>
-                Compra segura
+              <div className="detail-quantity">
+                <label htmlFor="quantity">Quantidade</label>
+
+                <div className="quantity-control">
+                  <button
+                    onClick={() =>
+                      setQuantity((q) => Math.max(1, q - 1))
+                    }
+                    disabled={quantity <= 1}
+                    aria-label="Diminuir quantidade"
+                  >
+                    −
+                  </button>
+
+                  <span>{quantity}</span>
+
+                  <button
+                    onClick={() =>
+                      setQuantity((q) =>
+                        Math.min(product.stock, q + 1),
+                      )
+                    }
+                    disabled={quantity >= product.stock}
+                    aria-label="Aumentar quantidade"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
 
-              <div>
-                <i className="bi bi-heart"></i>
-                Qualidade para os teus animais
-              </div>
-            </div>
+              <button
+                className="btn btn-success detail-add-button"
+                disabled={product.stock === 0 || quantity > product.stock}
+                onClick={() => {
+                  addToCart(
+                    {
+                      id: product.id,
+                      name: product.name,
+                      price: product.price,
+                      image: product.image,
+                      stock: product.stock,
+                    },
+                    quantity,
+                  )
 
-            <div className="detail-information">
-              <h3>Informações do produto</h3>
-              <ul>
-                <li>Categoria: {product.category}</li>
-                <li>Stock disponível: {product.stock} unidades</li>
-                <li>
-                  Referência do produto: #{product.id}
-                </li>
-              </ul>
+                  setSuccessMessage(
+                    `${quantity} unidade(s) de ${product.name} adicionada(s) ao carrinho!`,
+                  )
+                }}
+              >
+                <i className="bi bi-cart-plus me-2"></i>
+                Adicionar ao carrinho
+              </button>
+
+              <div className="detail-features">
+                <div>
+                  <i className="bi bi-truck"></i>
+                  Entrega em Portugal
+                </div>
+
+                <div>
+                  <i className="bi bi-shield-check"></i>
+                  Compra segura
+                </div>
+
+                <div>
+                  <i className="bi bi-heart"></i>
+                  Qualidade para os teus animais
+                </div>
+              </div>
+
+              <div className="detail-information">
+                <h3>Informações do produto</h3>
+                <ul>
+                  <li>Categoria: {product.category}</li>
+                  <li>Stock disponível: {product.stock} unidades</li>
+                  <li>
+                    Referência do produto: #{product.id}
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  )
+       </>
+      )
 }
 
-export default ProductDetail
+      export default ProductDetail

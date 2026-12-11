@@ -7,6 +7,70 @@ requireAdmin();
 
 $method = $_SERVER['REQUEST_METHOD'];
 
+// Permitir edição multipart através de POST com _method=PUT.
+if (
+    $method === 'POST' &&
+    ($_POST['_method'] ?? '') === 'PUT'
+) {
+    $method = 'PUT';
+}
+
+$uploadDirectory = __DIR__ . '/../uploads/products/';
+$maxFileSize = 5 * 1024 * 1024;
+
+$allowedMimeTypes = [
+    'image/jpeg' => 'jpg',
+    'image/png' => 'png',
+    'image/webp' => 'webp',
+];
+
+$newImagePath = null;
+
+function sendProductResponse(
+    int $status,
+    array $response
+): void {
+    http_response_code($status);
+
+    echo json_encode(
+        $response,
+        JSON_UNESCAPED_UNICODE
+    );
+
+    exit;
+}
+
+function removeManagedProductImage(
+    ?string $image
+): void {
+    if (!$image) {
+        return;
+    }
+
+    $filename = basename($image);
+
+    if (
+        !preg_match(
+            '/^[a-f0-9]{32}\.(jpg|png|webp)$/i',
+            $filename
+        )
+    ) {
+        return;
+    }
+
+    $expectedPrefix = 'uploads/products/';
+
+    if (!str_starts_with($image, $expectedPrefix)) {
+        return;
+    }
+
+    $path = __DIR__ . '/../' . $image;
+
+    if (is_file($path)) {
+        unlink($path);
+    }
+}
+
 try {
     if ($method === 'GET') {
         $stmt = $pdo->query(
@@ -27,39 +91,61 @@ try {
             ORDER BY p.id DESC'
         );
 
-        echo json_encode([
+        sendProductResponse(200, [
             'success' => true,
             'data' => $stmt->fetchAll()
-        ], JSON_UNESCAPED_UNICODE);
-
-        exit;
+        ]);
     }
 
     if ($method === 'POST' || $method === 'PUT') {
-        $data = json_decode(file_get_contents('php://input'), true);
+        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
 
-        if (!is_array($data)) {
-            http_response_code(400);
-            echo json_encode([
-                'success' => false,
-                'message' => 'Dados inválidos.'
-            ], JSON_UNESCAPED_UNICODE);
-            exit;
+        if (
+            str_contains(
+                strtolower($contentType),
+                'multipart/form-data'
+            )
+        ) {
+            $data = $_POST;
+        } else {
+            $data = json_decode(
+                file_get_contents('php://input'),
+                true
+            );
         }
 
-        $id = filter_var($data['id'] ?? null, FILTER_VALIDATE_INT);
-        $categoriaId = filter_var($data['categoria_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!is_array($data)) {
+            sendProductResponse(400, [
+                'success' => false,
+                'message' => 'Dados inválidos.'
+            ]);
+        }
+
+        $id = filter_var(
+            $data['id'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
+        $categoriaId = filter_var(
+            $data['categoria_id'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
         $nome = trim($data['nome'] ?? '');
         $descricao = trim($data['descricao'] ?? '');
         $preco = $data['preco'] ?? null;
-        $imagem = trim($data['imagem'] ?? '');
-        $stock = filter_var($data['stock'] ?? null, FILTER_VALIDATE_INT);
+
+        $stock = filter_var(
+            $data['stock'] ?? null,
+            FILTER_VALIDATE_INT
+        );
 
         if (
             ($method === 'PUT' && (!$id || $id < 1)) ||
             !$categoriaId ||
             $categoriaId < 1 ||
             $nome === '' ||
+            mb_strlen($nome) > 150 ||
             !is_numeric($preco) ||
             !is_finite((float) $preco) ||
             (float) $preco < 0 ||
@@ -67,37 +153,139 @@ try {
             $stock === null ||
             $stock < 0
         ) {
-            http_response_code(400);
-            echo json_encode([
+            sendProductResponse(400, [
                 'success' => false,
                 'message' => 'Preencha corretamente todos os campos obrigatórios.'
-            ], JSON_UNESCAPED_UNICODE);
-            exit;
+            ]);
         }
 
         $categoryStmt = $pdo->prepare(
             'SELECT id, ativo FROM categories WHERE id = :id'
         );
-        $categoryStmt->execute(['id' => $categoriaId]);
+
+        $categoryStmt->execute([
+            'id' => $categoriaId
+        ]);
 
         $category = $categoryStmt->fetch();
 
         if (!$category) {
-            http_response_code(400);
-            echo json_encode([
+            sendProductResponse(400, [
                 'success' => false,
                 'message' => 'A categoria selecionada não existe.'
-            ], JSON_UNESCAPED_UNICODE);
-            exit;
+            ]);
         }
 
         if ((int) $category['ativo'] !== 1) {
-            http_response_code(400);
-            echo json_encode([
+            sendProductResponse(400, [
                 'success' => false,
                 'message' => 'Não é possível associar produtos a uma categoria inativa.'
-            ], JSON_UNESCAPED_UNICODE);
-            exit;
+            ]);
+        }
+
+        $oldImage = null;
+
+        if ($method === 'PUT') {
+            $existingStmt = $pdo->prepare(
+                'SELECT imagem FROM products WHERE id = :id'
+            );
+
+            $existingStmt->execute([
+                'id' => $id
+            ]);
+
+            $existingProduct = $existingStmt->fetch();
+
+            if (!$existingProduct) {
+                sendProductResponse(404, [
+                    'success' => false,
+                    'message' => 'Produto não encontrado.'
+                ]);
+            }
+
+            $oldImage = $existingProduct['imagem'];
+        }
+
+        $image = $method === 'PUT'
+            ? $oldImage
+            : null;
+
+        // Compatibilidade com o envio JSON anterior.
+        if (
+            !isset($_FILES['imagem']) &&
+            array_key_exists('imagem', $data)
+        ) {
+            $image = trim($data['imagem'] ?? '') ?: null;
+        }
+
+        // Processamento da imagem enviada.
+        if (isset($_FILES['imagem'])) {
+            $file = $_FILES['imagem'];
+
+            if ($file['error'] !== UPLOAD_ERR_OK) {
+                sendProductResponse(400, [
+                    'success' => false,
+                    'message' => 'Ocorreu um erro ao enviar a imagem.'
+                ]);
+            }
+
+            if ($file['size'] > $maxFileSize) {
+                sendProductResponse(400, [
+                    'success' => false,
+                    'message' => 'A imagem não pode ultrapassar 5 MB.'
+                ]);
+            }
+
+            if (!is_uploaded_file($file['tmp_name'])) {
+                sendProductResponse(400, [
+                    'success' => false,
+                    'message' => 'Ficheiro de imagem inválido.'
+                ]);
+            }
+
+            $imageInfo = getimagesize($file['tmp_name']);
+
+            if ($imageInfo === false) {
+                sendProductResponse(400, [
+                    'success' => false,
+                    'message' => 'O ficheiro enviado não é uma imagem válida.'
+                ]);
+            }
+
+            $mimeType = $imageInfo['mime'];
+
+            if (!isset($allowedMimeTypes[$mimeType])) {
+                sendProductResponse(400, [
+                    'success' => false,
+                    'message' => 'Formato não permitido. Utiliza JPEG, PNG ou WebP.'
+                ]);
+            }
+
+            if (!is_dir($uploadDirectory)) {
+                if (!mkdir($uploadDirectory, 0755, true)) {
+                    throw new RuntimeException(
+                        'Não foi possível preparar a pasta de imagens.'
+                    );
+                }
+            }
+
+            $filename = bin2hex(random_bytes(16))
+                . '.'
+                . $allowedMimeTypes[$mimeType];
+
+            $destination = $uploadDirectory . $filename;
+
+            if (!move_uploaded_file(
+                $file['tmp_name'],
+                $destination
+            )) {
+                throw new RuntimeException(
+                    'Não foi possível guardar a imagem.'
+                );
+            }
+
+            $image = 'uploads/products/' . $filename;
+            $newImagePath = $destination;
         }
 
         if ($method === 'POST') {
@@ -113,19 +301,17 @@ try {
                 'nome' => $nome,
                 'descricao' => $descricao !== '' ? $descricao : null,
                 'preco' => $preco,
-                'imagem' => $imagem !== '' ? $imagem : null,
+                'imagem' => $image,
                 'stock' => $stock
             ]);
 
-            http_response_code(201);
-
-            echo json_encode([
+            sendProductResponse(201, [
                 'success' => true,
                 'message' => 'Produto criado com sucesso.',
-                'data' => ['id' => (int) $pdo->lastInsertId()]
-            ], JSON_UNESCAPED_UNICODE);
-
-            exit;
+                'data' => [
+                    'id' => (int) $pdo->lastInsertId()
+                ]
+            ]);
         }
 
         $stmt = $pdo->prepare(
@@ -144,23 +330,43 @@ try {
             'nome' => $nome,
             'descricao' => $descricao !== '' ? $descricao : null,
             'preco' => $preco,
-            'imagem' => $imagem !== '' ? $imagem : null,
+            'imagem' => $image,
             'stock' => $stock,
             'id' => $id
         ]);
 
-        echo json_encode([
+        // Apagar a imagem anterior apenas depois da atualização.
+        if (
+            $newImagePath !== null &&
+            $oldImage !== $image
+        ) {
+            removeManagedProductImage($oldImage);
+        }
+
+        sendProductResponse(200, [
             'success' => true,
             'message' => 'Produto atualizado com sucesso.'
-        ], JSON_UNESCAPED_UNICODE);
-
-        exit;
+        ]);
     }
 
     if ($method === 'PATCH') {
-        $data = json_decode(file_get_contents('php://input'), true);
+        $data = json_decode(
+            file_get_contents('php://input'),
+            true
+        );
 
-        $id = filter_var($data['id'] ?? null, FILTER_VALIDATE_INT);
+        if (!is_array($data)) {
+            sendProductResponse(400, [
+                'success' => false,
+                'message' => 'Dados inválidos.'
+            ]);
+        }
+
+        $id = filter_var(
+            $data['id'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
         $ativo = $data['ativo'] ?? null;
 
         if (
@@ -168,12 +374,10 @@ try {
             $id < 1 ||
             !in_array($ativo, [0, 1], true)
         ) {
-            http_response_code(400);
-            echo json_encode([
+            sendProductResponse(400, [
                 'success' => false,
                 'message' => 'Dados inválidos para alterar o estado do produto.'
-            ], JSON_UNESCAPED_UNICODE);
-            exit;
+            ]);
         }
 
         $stmt = $pdo->prepare(
@@ -185,27 +389,29 @@ try {
             'id' => $id
         ]);
 
-        echo json_encode([
+        sendProductResponse(200, [
             'success' => true,
             'message' => 'Estado do produto atualizado com sucesso.'
-        ], JSON_UNESCAPED_UNICODE);
-
-        exit;
+        ]);
     }
 
-    http_response_code(405);
-
-    echo json_encode([
+    sendProductResponse(405, [
         'success' => false,
         'message' => 'Método não permitido.'
-    ], JSON_UNESCAPED_UNICODE);
-} catch (PDOException $e) {
-    error_log('Erro na gestão de produtos: ' . $e->getMessage());
+    ]);
 
-    http_response_code(500);
+} catch (Throwable $e) {
+    // Se a operação falhar, remover a imagem que acabou de ser enviada.
+    if ($newImagePath !== null && is_file($newImagePath)) {
+        unlink($newImagePath);
+    }
 
-    echo json_encode([
+    error_log(
+        'Erro na gestão de produtos: ' . $e->getMessage()
+    );
+
+    sendProductResponse(500, [
         'success' => false,
         'message' => 'Ocorreu um erro ao gerir os produtos.'
-    ], JSON_UNESCAPED_UNICODE);
+    ]);
 }

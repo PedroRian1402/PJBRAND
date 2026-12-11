@@ -6,7 +6,7 @@ export type AdminProductData = {
   nome: string
   descricao: string
   preco: number
-  imagem: string
+  imagem: File | null
   stock: number
 }
 
@@ -14,6 +14,22 @@ type ApiResponse<T> = {
   success: boolean
   message?: string
   data: T
+}
+
+function createProductFormData(product: AdminProductData): FormData {
+  const formData = new FormData()
+
+  formData.append('categoria_id', String(product.categoria_id))
+  formData.append('nome', product.nome)
+  formData.append('descricao', product.descricao)
+  formData.append('preco', String(product.preco))
+  formData.append('stock', String(product.stock))
+
+  if (product.imagem) {
+    formData.append('imagem', product.imagem)
+  }
+
+  return formData
 }
 
 export async function getAdminProducts(): Promise<ApiProduct[]> {
@@ -25,17 +41,37 @@ export async function getAdminProducts(): Promise<ApiProduct[]> {
 export async function createProduct(
   product: AdminProductData
 ): Promise<void> {
-  await api.post<ApiResponse<{ id: number }>>('/admin/products', product)
+  const formData = createProductFormData(product)
+
+  await api.post<ApiResponse<{ id: number }>>(
+    '/admin/products',
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }
+  )
 }
 
 export async function updateProduct(
   id: number,
   product: AdminProductData
 ): Promise<void> {
-  await api.put<ApiResponse<null>>('/admin/products', {
-    id,
-    ...product,
-  })
+  const formData = createProductFormData(product)
+
+  formData.append('id', String(id))
+  formData.append('_method', 'PUT')
+
+  await api.post<ApiResponse<null>>(
+    '/admin/products',
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }
+  )
 }
 
 export async function updateProductStatus(

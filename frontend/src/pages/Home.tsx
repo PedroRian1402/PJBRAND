@@ -172,10 +172,20 @@ function Home() {
                 <div className="col-12 col-sm-6 col-lg-3" key={product.id}>
                   <article className="product-card">
                     <div className="product-image-wrapper">
-                      <img
-                        src={getProductImage(product.id, product.imagem)}
-                        alt={product.nome}
-                      />
+                      {getProductImage(product.imagem) ? (
+                        <img
+                          src={getProductImage(product.imagem)}
+                          alt={product.nome}
+                        />
+                      ) : (
+                        <div
+                          className="d-flex align-items-center justify-content-center bg-light text-secondary h-100"
+                          role="img"
+                          aria-label={`Imagem indisponível: ${product.nome}`}
+                        >
+                          <i className="bi bi-image fs-1"></i>
+                        </div>
+                      )}
                     </div>
 
                     <div className="product-info">

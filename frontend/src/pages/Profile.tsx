@@ -14,6 +14,7 @@ import {
     type Order,
     getOrderHistory,
 } from '../services/orderService'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 function Profile() {
     const { user, updateProfile, updatePassword } = useAuth()
@@ -40,6 +41,7 @@ function Profile() {
     const [savingAddress, setSavingAddress] = useState(false)
     const [editingAddressId, setEditingAddressId] = useState<number | null>(null)
     const [deletingAddressId, setDeletingAddressId] = useState<number | null>(null)
+    const [addressToDelete, setAddressToDelete] = useState<number | null>(null)
 
     const [orders, setOrders] = useState<Order[]>([])
     const [loadingOrders, setLoadingOrders] = useState(true)
@@ -232,14 +234,14 @@ function Profile() {
         }
     }
 
-    async function handleDeleteAddress(id: number) {
-        const confirmed = window.confirm(
-            'Tens a certeza de que pretendes eliminar este endereço?',
-        )
+    function handleDeleteAddress(id: number) {
+        setAddressToDelete(id)
+    }
 
-        if (!confirmed) {
-            return
-        }
+    async function confirmDeleteAddress() {
+        if (addressToDelete === null) return
+
+        const id = addressToDelete
 
         setAddressMessage('')
         setAddressError('')
@@ -268,6 +270,7 @@ function Profile() {
             }
         } finally {
             setDeletingAddressId(null)
+            setAddressToDelete(null)
         }
     }
 
@@ -677,7 +680,19 @@ function Profile() {
                         </form>
                     </div>
                 </div>
+
             </div>
+            {addressToDelete !== null && (
+                <ConfirmDialog
+                    title="Eliminar endereço"
+                    message="Tens a certeza de que pretendes eliminar este endereço? Esta operação não pode ser desfeita."
+                    confirmText="Eliminar"
+                    variant="danger"
+                    loading={deletingAddressId !== null}
+                    onConfirm={confirmDeleteAddress}
+                    onCancel={() => setAddressToDelete(null)}
+                />
+            )}
         </div>
     )
 }

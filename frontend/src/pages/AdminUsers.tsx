@@ -13,6 +13,7 @@ import {
 
 
 import './AdminUsers.css'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 function formatDate(value: string): string {
     const date = new Date(value.replace(' ', 'T'))
@@ -74,6 +75,9 @@ function AdminUsers() {
     const [saving, setSaving] = useState(false)
     const [success, setSuccess] = useState('')
     const [updateError, setUpdateError] = useState('')
+    const [confirmationStep, setConfirmationStep] = useState<
+        'deactivate' | 'role' | 'activate' | null
+    >(null)
 
     async function loadUsers() {
         try {
@@ -152,7 +156,7 @@ function AdminUsers() {
         setSuccess('')
     }
 
-    async function handleUpdateUser() {
+    function handleUpdateUser() {
         if (!selectedUser) {
             return
         }
@@ -164,31 +168,45 @@ function AdminUsers() {
             return
         }
 
-        if (
-            statusChanged &&
-            newStatus === 0 &&
-            !window.confirm(
-                'Tem a certeza de que pretende desativar esta conta? O utilizador deixará de poder iniciar sessão e as sessões existentes serão invalidadas.'
-            )
-        ) {
+        if (statusChanged && newStatus === 0) {
+            setConfirmationStep('deactivate')
+        } else if (roleChanged) {
+            setConfirmationStep('role')
+        } else if (statusChanged && newStatus === 1) {
+            setConfirmationStep('activate')
+        }
+    }
+
+    async function confirmUpdateUser() {
+        if (!selectedUser) {
+            setConfirmationStep(null)
             return
         }
 
-        if (
-            roleChanged &&
-            !window.confirm(
-                `Confirma a alteração do tipo de utilizador para "${getRoleLabel(newRole)}"?`
-            )
-        ) {
+        const roleChanged = newRole !== selectedUser.tipo_utilizador
+        const statusChanged = newStatus !== selectedUser.ativo
+
+        // Depois de confirmar a desativação, confirmar também a alteração de tipo, se existir.
+        if (confirmationStep === 'deactivate' && roleChanged) {
+            setConfirmationStep('role')
             return
         }
 
+        // Depois de confirmar a alteração de tipo, confirmar a reativação, se existir.
         if (
+            confirmationStep === 'role' &&
             statusChanged &&
-            newStatus === 1 &&
-            !window.confirm('Confirma a reativação desta conta?')
+            newStatus === 1
         ) {
+            setConfirmationStep('activate')
             return
+        }
+
+        // Ainda falta confirmar a alteração de tipo após a desativação?
+        if (confirmationStep === 'deactivate' && !roleChanged) {
+            // Não é necessário outro passo.
+        } else if (confirmationStep === 'role' && !roleChanged) {
+            // Não é necessário outro passo.
         }
 
         try {
@@ -214,6 +232,7 @@ function AdminUsers() {
             setUpdateError(getErrorMessage(err))
         } finally {
             setSaving(false)
+            setConfirmationStep(null)
         }
     }
 
@@ -510,6 +529,35 @@ function AdminUsers() {
                     </section>
                 )}
             </section>
+            {confirmationStep !== null && selectedUser && (
+                <ConfirmDialog
+                    title={
+                        confirmationStep === 'deactivate'
+                            ? 'Desativar conta'
+                            : confirmationStep === 'role'
+                                ? 'Alterar tipo de utilizador'
+                                : 'Reativar conta'
+                    }
+                    message={
+                        confirmationStep === 'deactivate'
+                            ? 'Tens a certeza de que pretendes desativar esta conta? O utilizador deixará de poder iniciar sessão e as sessões existentes serão invalidadas.'
+                            : confirmationStep === 'role'
+                                ? `Confirma a alteração do tipo de utilizador para "${getRoleLabel(newRole)}"?`
+                                : 'Confirma a reativação desta conta?'
+                    }
+                    confirmText={
+                        confirmationStep === 'deactivate'
+                            ? 'Desativar conta'
+                            : confirmationStep === 'role'
+                                ? 'Confirmar alteração'
+                                : 'Reativar conta'
+                    }
+                    variant={confirmationStep === 'deactivate' ? 'danger' : 'warning'}
+                    loading={saving}
+                    onConfirm={confirmUpdateUser}
+                    onCancel={() => setConfirmationStep(null)}
+                />
+            )}
         </main>
     )
 }

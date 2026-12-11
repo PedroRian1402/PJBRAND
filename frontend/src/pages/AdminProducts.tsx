@@ -19,6 +19,7 @@ import {
 } from '../services/categoryService'
 
 import './AdminProducts.css'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 type AdminProductForm = Omit<AdminProductData, 'preco' | 'stock'> & {
   preco: string
@@ -30,7 +31,7 @@ const emptyForm: AdminProductForm = {
   nome: '',
   descricao: '',
   preco: '0',
-  imagem: '',
+  imagem: null,
   stock: '0',
 }
 
@@ -45,6 +46,9 @@ function AdminProducts() {
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [form, setForm] = useState<AdminProductForm>(emptyForm)
+  const [currentImage, setCurrentImage] = useState('')
+  const [productToToggle, setProductToToggle] = useState<ApiProduct | null>(null)
+  const [updatingStatus, setUpdatingStatus] = useState(false)
 
   async function loadData() {
     try {
@@ -123,9 +127,10 @@ function AdminProducts() {
       nome: product.nome,
       descricao: product.descricao ?? '',
       preco: String(product.preco),
-      imagem: product.imagem ?? '',
+      imagem: null,
       stock: String(product.stock),
     })
+    setCurrentImage(product.imagem ?? '')
     setSuccess('')
     setError('')
     setShowForm(true)
@@ -135,6 +140,7 @@ function AdminProducts() {
     setShowForm(false)
     setEditingId(null)
     setForm(emptyForm)
+    setCurrentImage('')
   }
 
   function handleChange(
@@ -145,6 +151,17 @@ function AdminProducts() {
     setForm((current) => ({
       ...current,
       [name]: name === 'categoria_id' ? Number(value) : value,
+    }))
+  }
+
+  function handleImageChange(
+    event: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = event.target.files?.[0] ?? null
+
+    setForm((current) => ({
+      ...current,
+      imagem: file,
     }))
   }
 
@@ -174,6 +191,24 @@ function AdminProducts() {
       return
     }
 
+    if (form.imagem) {
+      const allowedTypes = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+      ]
+
+      if (!allowedTypes.includes(form.imagem.type)) {
+        setError('A imagem deve estar no formato JPG, PNG ou WebP.')
+        return
+      }
+
+      if (form.imagem.size > 5 * 1024 * 1024) {
+        setError('A imagem não pode ultrapassar 5 MB.')
+        return
+      }
+    }
+
     try {
       setSaving(true)
 
@@ -182,7 +217,7 @@ function AdminProducts() {
         nome: form.nome.trim(),
         descricao: form.descricao.trim(),
         preco,
-        imagem: form.imagem.trim(),
+        imagem: form.imagem,
         stock,
       }
 
@@ -210,30 +245,34 @@ function AdminProducts() {
     }
   }
 
-  async function handleToggleStatus(product: ApiProduct) {
+  function handleToggleStatus(product: ApiProduct) {
+    setProductToToggle(product)
+  }
+
+  async function confirmToggleStatus() {
+    if (!productToToggle) return
+
+    const product = productToToggle
     const newStatus = product.ativo === 1 ? 0 : 1
-
-    const confirmed = window.confirm(
-      newStatus === 1
-        ? `Queres ativar o produto "${product.nome}"?`
-        : `Queres desativar o produto "${product.nome}"?`
-    )
-
-    if (!confirmed) return
 
     setError('')
     setSuccess('')
+    setUpdatingStatus(true)
 
     try {
       await updateProductStatus(product.id, newStatus)
+
       setSuccess('Estado do produto atualizado com sucesso.')
+      setProductToToggle(null)
+
       await loadData()
     } catch (err) {
       console.error('Erro ao alterar estado:', err)
       setError('Não foi possível alterar o estado do produto.')
+    } finally {
+      setUpdatingStatus(false)
     }
   }
-
   return (
     <div className="admin-products-page">
       <section className="admin-products-header">
@@ -382,18 +421,33 @@ function AdminProducts() {
 
                 <div className="col-md-4">
                   <label htmlFor="imagem" className="form-label">
-                    Caminho da imagem
+                    Imagem do produto
                   </label>
+
                   <input
                     id="imagem"
                     name="imagem"
-                    type="text"
+                    type="file"
                     className="form-control"
-                    value={form.imagem}
-                    onChange={handleChange}
-                    maxLength={255}
-                    placeholder="Ex.: /images/produto.jpg"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleImageChange}
                   />
+
+                  <small className="form-text text-muted">
+                    Formatos JPG, PNG ou WebP. Máximo 5 MB.
+                  </small>
+
+                  {form.imagem && (
+                    <small className="d-block mt-2">
+                      Novo ficheiro: {form.imagem.name}
+                    </small>
+                  )}
+
+                  {!form.imagem && currentImage && (
+                    <small className="d-block mt-2">
+                      Imagem atual: {currentImage.split('/').pop()}
+                    </small>
+                  )}
                 </div>
               </div>
 
@@ -502,8 +556,8 @@ function AdminProducts() {
                         <button
                           type="button"
                           className={`btn btn-sm ${product.ativo === 1
-                              ? 'btn-outline-danger'
-                              : 'btn-outline-success'
+                            ? 'btn-outline-danger'
+                            : 'btn-outline-success'
                             }`}
                           onClick={() => void handleToggleStatus(product)}
                           title={
@@ -519,8 +573,8 @@ function AdminProducts() {
                         >
                           <i
                             className={`bi ${product.ativo === 1
-                                ? 'bi-eye-slash'
-                                : 'bi-eye'
+                              ? 'bi-eye-slash'
+                              : 'bi-eye'
                               }`}
                           ></i>
                         </button>
@@ -533,6 +587,27 @@ function AdminProducts() {
           </div>
         )}
       </section>
+      {productToToggle && (
+        <ConfirmDialog
+          title={
+            productToToggle.ativo === 1
+              ? 'Desativar produto'
+              : 'Ativar produto'
+          }
+          message={
+            productToToggle.ativo === 1
+              ? `Tens a certeza de que pretendes desativar o produto "${productToToggle.nome}"?`
+              : `Queres ativar o produto "${productToToggle.nome}"?`
+          }
+          confirmText={
+            productToToggle.ativo === 1 ? 'Desativar' : 'Ativar'
+          }
+          variant={productToToggle.ativo === 1 ? 'danger' : 'success'}
+          loading={updatingStatus}
+          onConfirm={confirmToggleStatus}
+          onCancel={() => setProductToToggle(null)}
+        />
+      )}
     </div>
   )
 }
