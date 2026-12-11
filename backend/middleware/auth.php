@@ -18,7 +18,6 @@ function requireAuth(): array
     }
 
     // Garantir que a ligação à base de dados está disponível.
-    // Garantir que a ligação à base de dados está disponível.
     global $pdo;
 
     require_once __DIR__ . '/../config/database.php';
