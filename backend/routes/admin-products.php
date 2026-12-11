@@ -265,9 +265,32 @@ try {
                 ]);
             }
 
-            $mimeType = $imageInfo['mime'];
+            // Validar dimensões da imagem.
+            [$imageWidth, $imageHeight] = $imageInfo;
 
-            if (!isset($allowedMimeTypes[$mimeType])) {
+            $maxImageDimension = 6000;
+
+            if (
+                $imageWidth < 1 ||
+                $imageHeight < 1 ||
+                $imageWidth > $maxImageDimension ||
+                $imageHeight > $maxImageDimension
+            ) {
+                sendProductResponse(400, [
+                    'success' => false,
+                    'message' => 'A imagem não pode ultrapassar 6000 píxeis de largura ou altura.'
+                ]);
+            }
+
+            // Validar o MIME real através do Fileinfo.
+            $finfo = new finfo(FILEINFO_MIME_TYPE);
+            $mimeType = $finfo->file($file['tmp_name']);
+
+            // Confirmar que o MIME coincide com o formato identificado.
+            if (
+                !isset($allowedMimeTypes[$mimeType]) ||
+                $mimeType !== $imageInfo['mime']
+            ) {
                 sendProductResponse(400, [
                     'success' => false,
                     'message' => 'Formato não permitido. Utiliza JPEG, PNG ou WebP.'
@@ -436,7 +459,6 @@ try {
         'success' => false,
         'message' => 'Método não permitido.'
     ]);
-
 } catch (Throwable $e) {
     // Se a operação falhar, remover a imagem que acabou de ser enviada.
     if ($newImagePath !== null && is_file($newImagePath)) {
