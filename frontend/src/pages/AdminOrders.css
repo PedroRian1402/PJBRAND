@@ -198,7 +198,7 @@
 
 /* Painel de detalhes */
 
-.admin-order-details {
+.admin-order-detail {
   margin-top: 2.5rem;
   padding: 1.5rem;
   border: 1px solid var(--border);
@@ -206,7 +206,7 @@
   background: #fff;
 }
 
-.admin-order-details-header {
+.admin-order-detail-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -228,7 +228,7 @@
   color: var(--text);
 }
 
-.admin-order-close-button {
+.admin-close-button {
   display: flex;
   align-items: center;
   justify-content: center;

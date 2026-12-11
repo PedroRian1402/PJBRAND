@@ -245,6 +245,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'PATCH') {
 
         $currentStatus = $order['estado'];
 
+        // Se o estado não mudou, não é necessário atualizar.
+        if ($currentStatus === $newStatus) {
+            $pdo->commit();
+
+            echo json_encode([
+                'success' => true,
+                'message' => 'A encomenda já se encontra nesse estado.'
+            ], JSON_UNESCAPED_UNICODE);
+
+            exit;
+        }
+
         // Não permitir reativar uma encomenda cancelada.
         if ($currentStatus === 'cancelada' && $newStatus !== 'cancelada') {
             $pdo->rollBack();
@@ -271,18 +283,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'PATCH') {
             echo json_encode([
                 'success' => false,
                 'message' => 'Só é possível cancelar encomendas pendentes ou em preparação.'
-            ], JSON_UNESCAPED_UNICODE);
-
-            exit;
-        }
-
-        // Se o estado não mudou, não é necessário atualizar.
-        if ($currentStatus === $newStatus) {
-            $pdo->commit();
-
-            echo json_encode([
-                'success' => true,
-                'message' => 'A encomenda já se encontra nesse estado.'
             ], JSON_UNESCAPED_UNICODE);
 
             exit;

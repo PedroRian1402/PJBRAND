@@ -60,7 +60,7 @@ function App() {
               />
             </Route>
 
-            {/* Futuras páginas exclusivas de administradores */}
+            {/* Páginas exclusivas de administradores */}
             <Route element={<ProtectedRoute adminOnly />}>
               <Route
                 path="/admin/dashboard"
