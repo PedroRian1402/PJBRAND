@@ -13,6 +13,7 @@ CREATE TABLE users (
     password VARCHAR(255) NOT NULL,
     tipo_utilizador ENUM('cliente', 'administrador')
         NOT NULL DEFAULT 'cliente',
+    ativo BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP
