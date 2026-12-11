@@ -17,9 +17,9 @@ export interface CreateOrderRequest {
 
 export interface CreateOrderResponse {
     order_id: number
-    subtotal: number
-    custo_envio: number
-    total: number
+    subtotal: string
+    custo_envio: string
+    total: string
     metodo: string
     pagamento_estado: string
     referencia: string | null

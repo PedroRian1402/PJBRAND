@@ -3,9 +3,9 @@ import './OrderConfirmation.css'
 
 interface OrderConfirmationData {
   order_id: number
-  subtotal: number
-  custo_envio: number
-  total: number
+  subtotal: string
+  custo_envio: string
+  total: string
   metodo: string
   pagamento_estado: string
   referencia: string | null
@@ -18,8 +18,8 @@ function OrderConfirmation() {
     location.state as { order?: OrderConfirmationData } | null
   )?.order
 
-  const formatPrice = (value: number) =>
-    value.toLocaleString('pt-PT', {
+  const formatPrice = (value: string | number) =>
+    Number(value).toLocaleString('pt-PT', {
       style: 'currency',
       currency: 'EUR',
     })
