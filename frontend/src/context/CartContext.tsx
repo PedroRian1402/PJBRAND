@@ -2,9 +2,12 @@ import {
   createContext,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from 'react'
+
+import { useAuth } from './AuthContext'
 
 export type CartItem = {
   id: number
@@ -25,22 +28,108 @@ type CartContextType = {
   subtotal: number
 }
 
+type CartState = {
+  storageKey: string | null
+  items: CartItem[]
+}
+
 const CartContext = createContext<CartContextType | undefined>(undefined)
 
-export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>(() => {
-    try {
-      const savedCart = localStorage.getItem('pjbrand-cart')
+function getCartStorageKey(userId: number | null): string {
+  return userId === null
+    ? 'pjbrand-cart-guest'
+    : `pjbrand-cart-user-${userId}`
+}
 
-      return savedCart ? JSON.parse(savedCart) as CartItem[] : []
-    } catch {
+function readCart(storageKey: string): CartItem[] {
+  try {
+    const savedCart = localStorage.getItem(storageKey)
+
+    if (!savedCart) {
       return []
     }
+
+    const parsedCart: unknown = JSON.parse(savedCart)
+
+    return Array.isArray(parsedCart)
+      ? parsedCart as CartItem[]
+      : []
+  } catch {
+    return []
+  }
+}
+
+export function CartProvider({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth()
+
+  const storageKey = loading
+    ? null
+    : getCartStorageKey(user?.id ?? null)
+
+  const [cartState, setCartState] = useState<CartState>({
+    storageKey: null,
+    items: [],
   })
 
+  // Carregar apenas o carrinho correspondente à conta atual.
+  const storedItems = useMemo(() => {
+    return storageKey === null ? [] : readCart(storageKey)
+  }, [storageKey])
+
+  // Apresentar os dados apenas quando pertencem à conta atual.
+  const items = storageKey !== null
+    ? cartState.storageKey === storageKey
+      ? cartState.items
+      : storedItems
+    : []
+
+  // Remover a antiga chave partilhada, que não identifica a conta proprietária.
   useEffect(() => {
-    localStorage.setItem('pjbrand-cart', JSON.stringify(items))
-  }, [items])
+    try {
+      localStorage.removeItem('pjbrand-cart')
+    } catch {
+      // O carrinho continua disponível em memória.
+    }
+  }, [])
+
+  // Guardar apenas os dados associados à conta atualmente autenticada.
+  useEffect(() => {
+    if (
+      storageKey === null ||
+      cartState.storageKey !== storageKey
+    ) {
+      return
+    }
+
+    try {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify(cartState.items),
+      )
+    } catch {
+      // A aplicação continua funcional mesmo sem armazenamento disponível.
+    }
+  }, [storageKey, cartState])
+
+  function updateItems(
+    updater: (currentItems: CartItem[]) => CartItem[],
+  ) {
+    if (storageKey === null) {
+      return
+    }
+
+    setCartState((currentState) => {
+      const currentItems =
+        currentState.storageKey === storageKey
+          ? currentState.items
+          : storedItems
+
+      return {
+        storageKey,
+        items: updater(currentItems),
+      }
+    })
+  }
 
   function addToCart(
     product: Omit<CartItem, 'quantity'>,
@@ -52,7 +141,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return
     }
 
-    setItems((currentItems) => {
+    updateItems((currentItems) => {
       const existingItem = currentItems.find(
         (item) => item.id === product.id,
       )
@@ -91,7 +180,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   function updateQuantity(id: number, quantity: number) {
     if (quantity < 1) return
 
-    setItems((currentItems) =>
+    updateItems((currentItems) =>
       currentItems.map((item) => {
         if (item.id !== id) return item
 
@@ -109,13 +198,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   function removeFromCart(id: number) {
-    setItems((currentItems) =>
+    updateItems((currentItems) =>
       currentItems.filter((item) => item.id !== id),
     )
   }
 
   function clearCart() {
-    setItems([])
+    updateItems(() => [])
   }
 
   const cartCount = items.reduce(
@@ -150,7 +239,7 @@ export function useCart() {
   const context = useContext(CartContext)
 
   if (!context) {
-    throw new Error('useCart deve ser utilizado dentro de CartProvider')
+    throw new Error('useCart deve ser utilizado dentro de um CartProvider')
   }
 
   return context
