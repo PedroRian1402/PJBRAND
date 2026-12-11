@@ -20,7 +20,7 @@ if ($email === '' || $password === '') {
 
 try {
     $stmt = $pdo->prepare(
-        'SELECT id, nome, email, password, tipo_utilizador
+        'SELECT id, nome, email, password, tipo_utilizador, ativo
          FROM users
          WHERE email = :email'
     );
@@ -35,6 +35,18 @@ try {
         echo json_encode([
             'success' => false,
             'message' => 'Email ou palavra-passe incorretos.'
+        ], JSON_UNESCAPED_UNICODE);
+
+        exit;
+    }
+
+    // Impedir o login de contas desativadas.
+    if ((int) $user['ativo'] !== 1) {
+        http_response_code(403);
+
+        echo json_encode([
+            'success' => false,
+            'message' => 'Esta conta encontra-se desativada. Contacte a administração.'
         ], JSON_UNESCAPED_UNICODE);
 
         exit;

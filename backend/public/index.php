@@ -104,6 +104,16 @@ if (
     exit;
 }
 
+ // Rotas administrativas: gestão de utilizadores
+if (
+    in_array($method, ['GET', 'PATCH'], true)
+    && $path === '/admin/users'
+) {
+    require __DIR__ . '/../routes/admin-users.php';
+    exit;
+}
+
+
 // Rota não encontrada
 http_response_code(404);
 
