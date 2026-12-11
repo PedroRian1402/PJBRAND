@@ -111,7 +111,17 @@ function AdminOrders() {
     }
 
     useEffect(() => {
-        void loadOrders()
+        getAdminOrders()
+            .then((data) => {
+                setError('')
+                setOrders(data)
+            })
+            .catch((err) => {
+                setError(getErrorMessage(err))
+            })
+            .finally(() => {
+                setLoading(false)
+            })
     }, [])
 
     const filteredOrders = useMemo(() => {

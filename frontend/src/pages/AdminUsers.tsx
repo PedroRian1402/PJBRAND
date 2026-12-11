@@ -90,7 +90,17 @@ function AdminUsers() {
     }
 
     useEffect(() => {
-        void loadUsers()
+        getAdminUsers()
+            .then((data) => {
+                setError('')
+                setUsers(data)
+            })
+            .catch((err) => {
+                setError(getErrorMessage(err))
+            })
+            .finally(() => {
+                setLoading(false)
+            })
     }, [])
 
     const filteredUsers = useMemo(() => {

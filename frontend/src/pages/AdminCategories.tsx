@@ -61,9 +61,30 @@ function AdminCategories() {
         }
     }
 
+
     useEffect(() => {
-        void loadCategories()
+        getAdminCategories()
+            .then((data) => {
+                setError('')
+                setCategories(data)
+            })
+            .catch((err) => {
+                console.error('Erro ao carregar categorias:', err)
+
+                if (axios.isAxiosError(err) && err.response?.status === 401) {
+                    setError('A sessão expirou. Inicia sessão novamente.')
+                } else if (axios.isAxiosError(err) && err.response?.status === 403) {
+                    setError('Não tens permissões para consultar esta área.')
+                } else {
+                    setError('Não foi possível carregar as categorias.')
+                }
+            })
+            .finally(() => {
+                setLoading(false)
+            })
     }, [])
+
+
 
     const filteredCategories = useMemo(() => {
         return categories.filter((category) =>
@@ -368,8 +389,8 @@ function AdminCategories() {
                                                 <button
                                                     type="button"
                                                     className={`btn btn-sm ${category.ativo === 1
-                                                            ? 'btn-outline-danger'
-                                                            : 'btn-outline-success'
+                                                        ? 'btn-outline-danger'
+                                                        : 'btn-outline-success'
                                                         }`}
                                                     onClick={() => void handleToggleStatus(category)}
                                                     title={
@@ -385,8 +406,8 @@ function AdminCategories() {
                                                 >
                                                     <i
                                                         className={`bi ${category.ativo === 1
-                                                                ? 'bi-eye-slash'
-                                                                : 'bi-eye'
+                                                            ? 'bi-eye-slash'
+                                                            : 'bi-eye'
                                                             }`}
                                                     ></i>
                                                 </button>

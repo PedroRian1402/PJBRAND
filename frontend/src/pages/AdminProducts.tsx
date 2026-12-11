@@ -74,7 +74,29 @@ function AdminProducts() {
   }
 
   useEffect(() => {
-    void loadData()
+    Promise.all([
+      getAdminProducts(),
+      getCategories(),
+    ])
+      .then(([productsData, categoriesData]) => {
+        setError('')
+        setProducts(productsData)
+        setCategories(categoriesData)
+      })
+      .catch((err) => {
+        console.error('Erro ao carregar gestão de produtos:', err)
+
+        if (axios.isAxiosError(err) && err.response?.status === 401) {
+          setError('A sessão expirou. Inicia sessão novamente.')
+        } else if (axios.isAxiosError(err) && err.response?.status === 403) {
+          setError('Não tens permissões para consultar esta área.')
+        } else {
+          setError('Não foi possível carregar os produtos.')
+        }
+      })
+      .finally(() => {
+        setLoading(false)
+      })
   }, [])
 
   const filteredProducts = useMemo(() => {
@@ -458,9 +480,8 @@ function AdminProducts() {
 
                     <td>
                       <span
-                        className={`admin-product-status ${
-                          product.ativo === 1 ? 'active' : 'inactive'
-                        }`}
+                        className={`admin-product-status ${product.ativo === 1 ? 'active' : 'inactive'
+                          }`}
                       >
                         {product.ativo === 1 ? 'Ativo' : 'Inativo'}
                       </span>
@@ -480,11 +501,10 @@ function AdminProducts() {
 
                         <button
                           type="button"
-                          className={`btn btn-sm ${
-                            product.ativo === 1
+                          className={`btn btn-sm ${product.ativo === 1
                               ? 'btn-outline-danger'
                               : 'btn-outline-success'
-                          }`}
+                            }`}
                           onClick={() => void handleToggleStatus(product)}
                           title={
                             product.ativo === 1
@@ -498,11 +518,10 @@ function AdminProducts() {
                           }
                         >
                           <i
-                            className={`bi ${
-                              product.ativo === 1
+                            className={`bi ${product.ativo === 1
                                 ? 'bi-eye-slash'
                                 : 'bi-eye'
-                            }`}
+                              }`}
                           ></i>
                         </button>
                       </div>
