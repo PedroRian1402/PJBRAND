@@ -312,6 +312,7 @@ function Profile() {
                                     className="form-control"
                                     value={nome}
                                     onChange={(event) => setNome(event.target.value)}
+                                    maxLength={100}
                                     required
                                 />
                             </div>
@@ -326,6 +327,7 @@ function Profile() {
                                     className="form-control"
                                     value={email}
                                     onChange={(event) => setEmail(event.target.value)}
+                                    maxLength={150}
                                     required
                                 />
                             </div>
