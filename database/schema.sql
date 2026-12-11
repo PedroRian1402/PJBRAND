@@ -73,6 +73,7 @@ CREATE TABLE products (
     imagem VARCHAR(255),
     stock INT UNSIGNED NOT NULL DEFAULT 0,
     ativo BOOLEAN NOT NULL DEFAULT TRUE,
+    destaque BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP,
@@ -84,7 +85,8 @@ CREATE TABLE products (
         ON UPDATE CASCADE,
 
     CONSTRAINT chk_products_preco
-        CHECK (preco >= 0)
+        CHECK (preco >= 0),
+        INDEX idx_products_destaque_ativo (destaque, ativo)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   COLLATE=utf8mb4_unicode_ci;
 

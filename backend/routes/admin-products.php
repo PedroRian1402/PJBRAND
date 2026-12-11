@@ -72,6 +72,7 @@ function removeManagedProductImage(
 }
 
 try {
+    // Listar todos os produtos para a administração.
     if ($method === 'GET') {
         $stmt = $pdo->query(
             'SELECT
@@ -83,6 +84,7 @@ try {
                 p.imagem,
                 p.stock,
                 p.ativo,
+                p.destaque,
                 p.created_at,
                 p.updated_at,
                 c.nome AS categoria_nome
@@ -97,6 +99,7 @@ try {
         ]);
     }
 
+    // Criar ou editar produtos.
     if ($method === 'POST' || $method === 'PUT') {
         $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
 
@@ -140,7 +143,15 @@ try {
             FILTER_VALIDATE_INT
         );
 
+        $destaque = filter_var(
+            $data['destaque'] ?? '0',
+            FILTER_VALIDATE_INT
+        );
+
+        // Validar os dados recebidos.
         if (
+            $destaque === false ||
+            !in_array($destaque, [0, 1], true) ||
             ($method === 'PUT' && (!$id || $id < 1)) ||
             !$categoriaId ||
             $categoriaId < 1 ||
@@ -159,6 +170,7 @@ try {
             ]);
         }
 
+        // Confirmar que a categoria existe e está ativa.
         $categoryStmt = $pdo->prepare(
             'SELECT id, ativo FROM categories WHERE id = :id'
         );
@@ -185,6 +197,7 @@ try {
 
         $oldImage = null;
 
+        // Obter a imagem atual quando estamos a editar.
         if ($method === 'PUT') {
             $existingStmt = $pdo->prepare(
                 'SELECT imagem FROM products WHERE id = :id'
@@ -288,12 +301,31 @@ try {
             $newImagePath = $destination;
         }
 
+        // Criar um novo produto.
         if ($method === 'POST') {
             $stmt = $pdo->prepare(
                 'INSERT INTO products
-                    (categoria_id, nome, descricao, preco, imagem, stock, ativo)
-                 VALUES
-                    (:categoria_id, :nome, :descricao, :preco, :imagem, :stock, 1)'
+                    (
+                        categoria_id,
+                        nome,
+                        descricao,
+                        preco,
+                        imagem,
+                        stock,
+                        ativo,
+                        destaque
+                    )
+                VALUES
+                    (
+                        :categoria_id,
+                        :nome,
+                        :descricao,
+                        :preco,
+                        :imagem,
+                        :stock,
+                        1,
+                        :destaque
+                    )'
             );
 
             $stmt->execute([
@@ -302,7 +334,8 @@ try {
                 'descricao' => $descricao !== '' ? $descricao : null,
                 'preco' => $preco,
                 'imagem' => $image,
-                'stock' => $stock
+                'stock' => $stock,
+                'destaque' => $destaque
             ]);
 
             sendProductResponse(201, [
@@ -314,6 +347,7 @@ try {
             ]);
         }
 
+        // Atualizar um produto existente.
         $stmt = $pdo->prepare(
             'UPDATE products
              SET categoria_id = :categoria_id,
@@ -321,7 +355,8 @@ try {
                  descricao = :descricao,
                  preco = :preco,
                  imagem = :imagem,
-                 stock = :stock
+                 stock = :stock,
+                 destaque = :destaque
              WHERE id = :id'
         );
 
@@ -332,6 +367,7 @@ try {
             'preco' => $preco,
             'imagem' => $image,
             'stock' => $stock,
+            'destaque' => $destaque,
             'id' => $id
         ]);
 
@@ -349,6 +385,7 @@ try {
         ]);
     }
 
+    // Ativar ou desativar produtos.
     if ($method === 'PATCH') {
         $data = json_decode(
             file_get_contents('php://input'),

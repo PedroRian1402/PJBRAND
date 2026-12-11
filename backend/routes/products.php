@@ -13,6 +13,7 @@ try {
             p.imagem,
             p.stock,
             p.ativo,
+            p.destaque,
             p.created_at,
             p.updated_at,
             c.nome AS categoria_nome
@@ -28,6 +29,7 @@ try {
         'success' => true,
         'data' => $products
     ], JSON_UNESCAPED_UNICODE);
+
 } catch (PDOException $e) {
     error_log('Erro ao consultar produtos: ' . $e->getMessage());
 

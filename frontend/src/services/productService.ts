@@ -9,6 +9,7 @@ export type ApiProduct = {
   imagem: string | null
   stock: number
   ativo: number
+  destaque: number
   categoria_nome: string
 }
 

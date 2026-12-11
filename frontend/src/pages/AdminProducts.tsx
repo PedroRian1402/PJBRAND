@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import axios from 'axios'
 
-import {
-  type ApiProduct,
-} from '../services/productService'
+import type { ApiProduct } from '../services/productService'
 
 import {
   type AdminProductData,
@@ -21,9 +19,13 @@ import {
 import './AdminProducts.css'
 import ConfirmDialog from '../components/ConfirmDialog'
 
-type AdminProductForm = Omit<AdminProductData, 'preco' | 'stock'> & {
+type AdminProductForm = Omit<
+  AdminProductData,
+  'preco' | 'stock' | 'destaque'
+> & {
   preco: string
   stock: string
+  destaque: boolean
 }
 
 const emptyForm: AdminProductForm = {
@@ -33,6 +35,7 @@ const emptyForm: AdminProductForm = {
   preco: '0',
   imagem: null,
   stock: '0',
+  destaque: false,
 }
 
 function AdminProducts() {
@@ -129,6 +132,7 @@ function AdminProducts() {
       preco: String(product.preco),
       imagem: null,
       stock: String(product.stock),
+      destaque: product.destaque === 1,
     })
     setCurrentImage(product.imagem ?? '')
     setSuccess('')
@@ -144,7 +148,9 @@ function AdminProducts() {
   }
 
   function handleChange(
-    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+    event: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >
   ) {
     const { name, value } = event.target
 
@@ -219,6 +225,7 @@ function AdminProducts() {
         preco,
         imagem: form.imagem,
         stock,
+        destaque: form.destaque ? 1 : 0,
       }
 
       if (editingId !== null) {
@@ -273,6 +280,7 @@ function AdminProducts() {
       setUpdatingStatus(false)
     }
   }
+
   return (
     <div className="admin-products-page">
       <section className="admin-products-header">
@@ -449,6 +457,32 @@ function AdminProducts() {
                     </small>
                   )}
                 </div>
+
+                <div className="col-12">
+                  <div className="form-check">
+                    <input
+                      id="destaque"
+                      type="checkbox"
+                      className="form-check-input"
+                      checked={form.destaque}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          destaque: event.target.checked,
+                        }))
+                      }
+                    />
+
+                    <label htmlFor="destaque" className="form-check-label">
+                      Mostrar na página inicial
+                    </label>
+
+                    <div className="form-text">
+                      Quando ativado, este produto poderá aparecer na secção
+                      de produtos em destaque.
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div className="admin-form-actions">
@@ -507,6 +541,7 @@ function AdminProducts() {
                   <th>Preço</th>
                   <th>Stock</th>
                   <th>Estado</th>
+                  <th>Destaque</th>
                   <th className="text-end">Ações</th>
                 </tr>
               </thead>
@@ -534,11 +569,23 @@ function AdminProducts() {
 
                     <td>
                       <span
-                        className={`admin-product-status ${product.ativo === 1 ? 'active' : 'inactive'
-                          }`}
+                        className={`admin-product-status ${
+                          product.ativo === 1 ? 'active' : 'inactive'
+                        }`}
                       >
                         {product.ativo === 1 ? 'Ativo' : 'Inativo'}
                       </span>
+                    </td>
+
+                    <td>
+                      {product.destaque === 1 ? (
+                        <span className="text-success">
+                          <i className="bi bi-star-fill me-1"></i>
+                          Sim
+                        </span>
+                      ) : (
+                        <span className="text-muted">Não</span>
+                      )}
                     </td>
 
                     <td>
@@ -555,10 +602,11 @@ function AdminProducts() {
 
                         <button
                           type="button"
-                          className={`btn btn-sm ${product.ativo === 1
-                            ? 'btn-outline-danger'
-                            : 'btn-outline-success'
-                            }`}
+                          className={`btn btn-sm ${
+                            product.ativo === 1
+                              ? 'btn-outline-danger'
+                              : 'btn-outline-success'
+                          }`}
                           onClick={() => void handleToggleStatus(product)}
                           title={
                             product.ativo === 1
@@ -572,10 +620,11 @@ function AdminProducts() {
                           }
                         >
                           <i
-                            className={`bi ${product.ativo === 1
-                              ? 'bi-eye-slash'
-                              : 'bi-eye'
-                              }`}
+                            className={`bi ${
+                              product.ativo === 1
+                                ? 'bi-eye-slash'
+                                : 'bi-eye'
+                            }`}
                           ></i>
                         </button>
                       </div>
@@ -587,6 +636,7 @@ function AdminProducts() {
           </div>
         )}
       </section>
+
       {productToToggle && (
         <ConfirmDialog
           title={

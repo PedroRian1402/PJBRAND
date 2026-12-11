@@ -8,6 +8,7 @@ export type AdminProductData = {
   preco: number
   imagem: File | null
   stock: number
+  destaque: 0 | 1
 }
 
 type ApiResponse<T> = {
@@ -24,6 +25,7 @@ function createProductFormData(product: AdminProductData): FormData {
   formData.append('descricao', product.descricao)
   formData.append('preco', String(product.preco))
   formData.append('stock', String(product.stock))
+  formData.append('destaque', String(product.destaque))
 
   if (product.imagem) {
     formData.append('imagem', product.imagem)

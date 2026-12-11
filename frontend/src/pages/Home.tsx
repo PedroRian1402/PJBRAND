@@ -20,14 +20,21 @@ function Home() {
   const [loadingCategories, setLoadingCategories] = useState(true)
   const [products, setProducts] = useState<ApiProduct[]>([])
   const [loadingProducts, setLoadingProducts] = useState(true)
+  const [productsError, setProductsError] = useState(false)
 
   useEffect(() => {
     async function loadProducts() {
       try {
         const data = await getProducts()
-        setProducts(data.slice(0, 4))
+
+        const featuredProducts = data
+          .filter((product) => Number(product.destaque) === 1)
+          .slice(0, 4)
+
+        setProducts(featuredProducts)
       } catch (error) {
         console.error('Erro ao carregar produtos em destaque:', error)
+        setProductsError(true)
       } finally {
         setLoadingProducts(false)
       }
@@ -50,6 +57,7 @@ function Home() {
 
     loadCategories()
   }, [])
+
   return (
     <>
       {/* Banner principal */}
@@ -127,7 +135,10 @@ function Home() {
             ) : (
               categories.map((category) => (
                 <div className="col-6 col-md-4 col-lg-2" key={category.id}>
-                  <Link to="/produtos" className="category-card">
+                  <Link
+                    to={`/produtos?categoria=${encodeURIComponent(category.nome)}`}
+                    className="category-card"
+                  >
                     <div className="category-icon">
                       <i className={categoryIcons[category.nome] || 'bi bi-grid'}></i>
                     </div>
@@ -157,14 +168,17 @@ function Home() {
             </Link>
           </div>
 
-
           {loadingProducts ? (
             <div className="text-center py-4">
               <p>A carregar produtos...</p>
             </div>
           ) : products.length === 0 ? (
             <div className="text-center py-4">
-              <p>Não foi possível carregar os produtos.</p>
+              <p>
+                {productsError
+                  ? 'Não foi possível carregar os produtos.'
+                  : 'Ainda não existem produtos em destaque.'}
+              </p>
             </div>
           ) : (
             <div className="row g-4">
@@ -214,7 +228,6 @@ function Home() {
               ))}
             </div>
           )}
-
         </div>
       </section>
 

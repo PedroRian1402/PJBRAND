@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import './Products.css'
 import { getProducts } from '../services/productService'
 import { getCategories } from '../services/categoryService'
@@ -18,7 +18,8 @@ type Product = {
 
 function Products() {
   const [search, setSearch] = useState('')
-  const [category, setCategory] = useState('Todos')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const category = searchParams.get('categoria') ?? 'Todos'
   const [maxPrice, setMaxPrice] = useState('Todos')
   const [sort, setSort] = useState('default')
   const [products, setProducts] = useState<Product[]>([])
@@ -102,7 +103,7 @@ function Products() {
 
   function clearFilters() {
     setSearch('')
-    setCategory('Todos')
+    setSearchParams({})
     setMaxPrice('Todos')
     setSort('default')
   }
@@ -176,7 +177,17 @@ function Products() {
                       key={item}
                       className={`category-filter ${category === item ? 'active' : ''
                         }`}
-                      onClick={() => setCategory(item)}
+                      onClick={() => {
+                        const nextParams = new URLSearchParams(searchParams)
+
+                        if (item === 'Todos') {
+                          nextParams.delete('categoria')
+                        } else {
+                          nextParams.set('categoria', item)
+                        }
+
+                        setSearchParams(nextParams)
+                      }}
                     >
                       {item}
                     </button>
