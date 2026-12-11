@@ -20,6 +20,19 @@ if (
     exit;
 }
 
+// Proteção CSRF para operações que alteram dados.
+require_once __DIR__ . '/../middleware/csrf.php';
+
+if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
+    verifyCsrfToken();
+}
+
+// Rota: GET /csrf-token
+if ($method === 'GET' && $path === '/csrf-token') {
+    require __DIR__ . '/../routes/csrf-token.php';
+    exit;
+}
+
 // Rota: GET /categories
 if ($method === 'GET' && $path === '/categories') {
     require __DIR__ . '/../routes/categories.php';

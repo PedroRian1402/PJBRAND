@@ -1,3 +1,4 @@
+import { initializeCsrfToken } from '../services/api'
 import {
   createContext,
   useContext,
@@ -47,6 +48,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   useEffect(() => {
     async function checkSession() {
       try {
+        await initializeCsrfToken()
+
         const authenticatedUser = await getMe()
         setUser(authenticatedUser)
       } catch {
@@ -100,6 +103,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   async function logout(): Promise<void> {
     await logoutService()
     setUser(null)
+    await initializeCsrfToken()
   }
 
   return (
