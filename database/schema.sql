@@ -216,3 +216,31 @@ CREATE TABLE payments (
         CHECK (valor >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================
+-- 8. TABELA: contact_messages
+-- Mensagens do formulário de contactos
+-- =========================================
+
+CREATE TABLE contact_messages (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NOT NULL,
+    assunto VARCHAR(150) NOT NULL,
+    mensagem TEXT NOT NULL,
+
+    estado ENUM(
+        'nova',
+        'lida',
+        'respondida'
+    ) NOT NULL DEFAULT 'nova',
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    INDEX idx_contact_messages_estado (estado),
+    INDEX idx_contact_messages_created_at (created_at)
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;

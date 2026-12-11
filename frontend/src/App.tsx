@@ -18,6 +18,8 @@ import AdminProducts from './pages/AdminProducts'
 import AdminCategories from './pages/AdminCategories'
 import AdminOrders from './pages/AdminOrders'
 import AdminUsers from './pages/AdminUsers'
+import Sobre from './pages/Sobre'
+import Contactos from './pages/Contactos'
 
 import { CartProvider } from './context/CartContext'
 import { AuthProvider } from './context/AuthContext'
@@ -39,6 +41,8 @@ function App() {
             <Route path="/carrinho" element={<Cart />} />
             <Route path="/login" element={<Login />} />
             <Route path="/registo" element={<Register />} />
+            <Route path="/sobre" element={<Sobre />} />
+            <Route path="/contactos" element={<Contactos />} />
 
             {/* Páginas reservadas a utilizadores autenticados */}
             <Route element={<ProtectedRoute />}>

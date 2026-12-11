@@ -32,6 +32,12 @@ if ($method === 'GET' && $path === '/products') {
     exit;
 }
 
+// Rota: POST /contact
+if ($method === 'POST' && $path === '/contact') {
+    require __DIR__ . '/../routes/contact.php';
+    exit;
+}
+
 if ($method === 'POST' && $path === '/register') {
     require __DIR__ . '/../routes/register.php';
     exit;
