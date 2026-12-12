@@ -9,9 +9,15 @@ Antes de iniciar a instalação, é necessário ter instaladas as seguintes ferr
 - **Node.js e npm:** para instalar as dependências e executar o frontend.
 - **PHP:** para executar o backend.
 - **MySQL ou MariaDB:** para armazenar os dados da aplicação.
-- **XAMPP:** recomendado para disponibilizar o MySQL e o phpMyAdmin.
+- **XAMPP:** recomendado para disponibilizar o PHP, o MySQL e o phpMyAdmin.
 - **Git:** para obter o código-fonte através do GitHub.
 - **Visual Studio Code:** recomendado para editar os ficheiros do projeto.
+
+O PHP deve ter as seguintes extensões ativas:
+
+- PDO MySQL.
+- Fileinfo.
+- mbstring.
 
 ## 2. Obter o projeto
 
@@ -63,11 +69,11 @@ $password = '';
 
 Caso o MySQL utilize credenciais diferentes, atualizar os valores correspondentes.
 
-Esta configuração destina-se ao ambiente local. Num ambiente de produção, devem ser utilizadas credenciais próprias e seguras.
+Esta configuração destina-se ao ambiente local. Num ambiente de produção, devem ser utilizadas credenciais próprias, seguras e protegidas fora do código-fonte.
 
 ## 5. Instalar as dependências do frontend
 
-Abrir um terminal na pasta `frontend`:
+Abrir um terminal na raiz do projeto e entrar na pasta `frontend`:
 
 ```bash
 cd frontend
@@ -87,11 +93,13 @@ Para executar a aplicação localmente, é necessário iniciar o backend e o fro
 
 ### 6.1. Iniciar o backend
 
-Na raiz do projeto, executar:
+Abrir um terminal na raiz do projeto e executar:
 
 ```bash
-php -S localhost:8000 -t backend/public
+php -S localhost:8000 -t backend/public backend/public/index.php
 ```
+
+Este comando inicia o servidor PHP e utiliza `backend/public/index.php` como ponto de entrada e encaminhamento dos pedidos da API.
 
 A API ficará disponível em:
 
@@ -117,9 +125,15 @@ No ambiente local, a origem autorizada é:
 
 `http://localhost:5173`
 
+O frontend utiliza Axios para comunicar com a API através de:
+
+`http://localhost:8000`
+
 A comunicação utiliza pedidos HTTP e respostas em formato JSON.
 
-As sessões PHP permitem manter a autenticação dos utilizadores entre os pedidos.
+A autenticação utiliza sessões PHP e cookies para manter a identificação dos utilizadores entre pedidos.
+
+A proteção CSRF está integrada na comunicação: o frontend obtém automaticamente um token e envia-o nos pedidos que alteram dados.
 
 ## 8. Verificação da instalação
 
@@ -131,7 +145,8 @@ Depois de iniciar os dois servidores:
 4. Verificar se a página inicial da PJBRAND é apresentada.
 5. Consultar as categorias e os produtos.
 6. Testar o registo e a autenticação.
-7. Confirmar o funcionamento do carrinho e das restantes funcionalidades.
+7. Testar o carrinho de compras.
+8. Confirmar o funcionamento das restantes funcionalidades.
 
 ## 9. Comandos úteis
 
@@ -150,11 +165,18 @@ Para verificar a sintaxe dos ficheiros PHP, pode utilizar-se:
 php -l caminho/do/ficheiro.php
 ```
 
+Para consultar as extensões PHP ativas:
+
+```bash
+php -m
+```
+
 ## 10. Notas importantes
 
 - O MySQL tem de estar em execução enquanto a aplicação utiliza a base de dados.
 - O backend e o frontend devem permanecer em execução em terminais separados.
-- A configuração apresentada corresponde ao ambiente local de desenvolvimento.
+- Os endereços e as configurações apresentados correspondem ao ambiente local de desenvolvimento.
 - Os métodos de pagamento disponibilizados pela aplicação são simulados.
 - Não existe integração com gateways de pagamento reais.
 - A aplicação não deve ser colocada em produção utilizando diretamente as credenciais e configurações de desenvolvimento apresentadas neste documento.
+- Uma implementação em produção exige configuração própria, incluindo HTTPS, cookies de sessão seguros, CORS adequado e credenciais de base de dados protegidas.

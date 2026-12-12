@@ -1,6 +1,6 @@
 # Guia de utilização da PJBRAND
 
-Este documento apresenta as principais funcionalidades da aplicação PJBRAND e explica como utilizá-las nas áreas de cliente e de administração.
+Este documento apresenta as principais funcionalidades da aplicação PJBRAND e explica como utilizá-las nas áreas pública, de cliente e de administração.
 
 ## 1. Aceder à aplicação
 
@@ -11,9 +11,48 @@ Para utilizar a aplicação em ambiente local, é necessário iniciar os serviç
 
 Depois de iniciar os dois serviços, aceder ao endereço do frontend através do navegador.
 
-## 2. Área de cliente
+## 2. Área pública
 
-### 2.1. Registo de conta
+### 2.1. Página inicial
+
+A página inicial apresenta os principais elementos da loja, incluindo os produtos selecionados para destaque.
+
+O utilizador pode consultar os produtos apresentados e aceder ao catálogo ou às restantes páginas da aplicação.
+
+### 2.2. Consultar produtos
+
+O catálogo permite consultar os produtos disponíveis na loja.
+
+O utilizador pode:
+
+- Consultar os produtos apresentados.
+- Pesquisar produtos por nome, categoria ou descrição.
+- Filtrar produtos por categoria e preço.
+- Ordenar os resultados.
+- Abrir a página de detalhe de um produto.
+- Consultar informações como preço, descrição e stock disponível.
+
+Apenas são apresentados produtos ativos associados a categorias ativas.
+
+Na página de detalhe, é possível consultar a informação do produto, selecionar a quantidade pretendida e adicioná-lo ao carrinho, respeitando o stock disponível.
+
+### 2.3. Página Sobre
+
+A página Sobre apresenta informações sobre a PJBRAND, a sua identidade e os princípios que orientam a loja.
+
+### 2.4. Página Contactos
+
+A página Contactos disponibiliza um formulário para envio de mensagens.
+
+O utilizador deve preencher o nome, endereço de email, assunto e mensagem.
+
+Após a submissão, os dados são validados e guardados na base de dados da aplicação.
+
+O formulário não representa um sistema de envio automático de emails.
+
+## 3. Área de cliente
+
+### 3.1. Registo de conta
 
 Os novos utilizadores podem criar uma conta através da página de registo.
 
@@ -21,7 +60,7 @@ Os novos utilizadores podem criar uma conta através da página de registo.
 
 Após o registo, o utilizador pode iniciar sessão com as credenciais criadas.
 
-### 2.2. Iniciar e terminar sessão
+### 3.2. Iniciar e terminar sessão
 
 Na página de login, o utilizador deve introduzir o endereço de email e a palavra-passe.
 
@@ -29,20 +68,7 @@ Depois de iniciar sessão, pode aceder às funcionalidades associadas à sua con
 
 A sessão pode ser terminada através da opção de terminar sessão disponibilizada na aplicação.
 
-### 2.3. Consultar produtos
-
-O catálogo permite consultar os produtos disponíveis na loja.
-
-O utilizador pode:
-
-- Consultar os produtos apresentados.
-- Navegar pelas categorias disponíveis.
-- Abrir a página de detalhe de um produto.
-- Consultar informações como preço, descrição e stock disponível.
-
-Apenas são apresentados produtos ativos associados a categorias ativas.
-
-### 2.4. Carrinho de compras
+### 3.3. Carrinho de compras
 
 O carrinho permite adicionar produtos e preparar uma encomenda.
 
@@ -56,7 +82,11 @@ O utilizador pode:
 
 O carrinho é guardado localmente no navegador, permitindo manter os artigos selecionados entre visitas.
 
-### 2.5. Finalizar uma encomenda
+Os dados do carrinho são separados por conta de utilizador. Os visitantes e os utilizadores autenticados têm armazenamento independente, evitando a partilha do carrinho entre diferentes contas.
+
+As quantidades disponíveis respeitam o stock dos produtos.
+
+### 3.4. Finalizar uma encomenda
 
 No checkout, o utilizador deve preencher os dados necessários para a entrega e selecionar o método de pagamento disponível.
 
@@ -68,34 +98,49 @@ A aplicação disponibiliza os seguintes métodos:
 
 Após confirmar a encomenda, os dados são enviados para o backend e registados na base de dados.
 
-O processo inclui o registo da encomenda, dos respetivos produtos e dos dados de pagamento, bem como a atualização do stock.
+O processo inclui:
+
+- Validação dos produtos e do stock disponível.
+- Cálculo dos preços com base nos dados da base de dados.
+- Registo da encomenda e dos respetivos produtos.
+- Registo dos dados do pagamento.
+- Atualização do stock.
+
+O custo de envio apresentado atualmente é gratuito.
 
 **Nota:** Os métodos de pagamento são simulados. A aplicação não está ligada a gateways ou serviços reais de pagamento.
 
-### 2.6. Perfil e histórico de encomendas
+### 3.5. Perfil e gestão de moradas
 
-Na área de perfil, o utilizador pode consultar os dados da sua conta e o histórico de encomendas.
+Na área de perfil, o utilizador pode:
 
-O histórico permite consultar as encomendas efetuadas e acompanhar o respetivo estado.
+- Consultar e atualizar o nome e o endereço de email.
+- Alterar a palavra-passe, mediante validação da palavra-passe atual.
+- Adicionar novas moradas.
+- Editar moradas existentes.
+- Eliminar moradas, mediante confirmação.
 
-## 3. Área de administração
+As operações sobre os dados pessoais e as moradas são realizadas na conta autenticada.
+
+### 3.6. Histórico de encomendas
+
+O utilizador pode consultar o histórico das encomendas efetuadas através da sua conta.
+
+É possível consultar informações sobre as encomendas, os produtos, os valores, o pagamento e o estado de cada encomenda.
+
+## 4. Área de administração
 
 A área de administração destina-se aos utilizadores com o perfil de administrador.
 
 O acesso às páginas administrativas está protegido e requer uma sessão válida com permissões de administrador.
 
-### 3.1. Dashboard
+### 4.1. Acesso à administração
 
-O dashboard funciona como ponto de entrada para as funcionalidades de gestão da loja.
+A aplicação disponibiliza uma área administrativa com acesso às funcionalidades de gestão da loja.
 
-A partir desta área, é possível aceder à gestão de:
+O dashboard constitui a página de entrada desta área. As operações de gestão são realizadas nas respetivas páginas administrativas.
 
-- Produtos.
-- Categorias.
-- Encomendas.
-- Utilizadores.
-
-### 3.2. Gestão de produtos
+### 4.2. Gestão de produtos
 
 Na página de gestão de produtos, o administrador pode:
 
@@ -105,10 +150,14 @@ Na página de gestão de produtos, o administrador pode:
 - Editar os dados dos produtos existentes.
 - Ativar e desativar produtos.
 - Definir preços, stock e categoria.
+- Carregar ou substituir imagens dos produtos.
+- Selecionar os produtos que aparecem em destaque na página inicial.
+
+O carregamento de imagens aceita os formatos JPEG, PNG e WebP, com um limite máximo de 5 MB e dimensões máximas de 6000 × 6000 píxeis.
 
 Os produtos inativos deixam de estar disponíveis no catálogo público.
 
-### 3.3. Gestão de categorias
+### 4.3. Gestão de categorias
 
 Na página de gestão de categorias, o administrador pode:
 
@@ -122,7 +171,7 @@ Uma categoria que tenha produtos ativos associados não pode ser desativada. É 
 
 As categorias inativas deixam de aparecer no catálogo público.
 
-### 3.4. Gestão de encomendas
+### 4.4. Gestão de encomendas
 
 Na página de gestão de encomendas, o administrador pode:
 
@@ -137,9 +186,9 @@ O sistema permite gerir os estados das encomendas de acordo com as regras implem
 
 O cancelamento de uma encomenda elegível repõe automaticamente o stock dos produtos associados. A operação requer confirmação antes de ser executada.
 
-Uma encomenda cancelada não pode ser reativada através da gestão administrativa.
+Uma encomenda cancelada não pode ser reativada através da gestão administrativa. Também existem restrições ao cancelamento de encomendas que já se encontram em fases avançadas do processo de entrega.
 
-### 3.5. Gestão de utilizadores
+### 4.5. Gestão de utilizadores
 
 Na página de gestão de utilizadores, o administrador pode:
 
@@ -153,18 +202,21 @@ As contas desativadas não podem iniciar sessão.
 
 Existem restrições de segurança para proteger as contas administrativas: não é permitido desativar ou retirar permissões de administrador à própria conta através desta funcionalidade, nem desativar ou despromover o último administrador ativo.
 
-## 4. Segurança e permissões
+## 5. Segurança e permissões
 
 A aplicação implementa mecanismos de proteção para as funcionalidades que exigem autenticação.
 
 - As páginas administrativas estão protegidas por permissões de administrador.
 - O backend valida as permissões dos pedidos administrativos.
-- As palavras-passe são armazenadas de forma protegida.
-- As operações sobre a base de dados utilizam consultas preparadas através de PDO.
-- As contas desativadas não podem iniciar sessão.
+- As sessões PHP são utilizadas para manter a autenticação dos utilizadores.
+- As palavras-passe são armazenadas através de mecanismos de hash.
+- As operações que alteram dados são protegidas por um token CSRF.
+- As consultas à base de dados utilizam prepared statements através de PDO.
+- As contas desativadas não podem iniciar sessão nem continuar a utilizar funcionalidades protegidas.
+- Os dados de moradas e encomendas são associados ao utilizador autenticado.
 - As operações de encomendas que envolvem várias alterações à base de dados utilizam transações.
 
-## 5. Considerações finais
+## 6. Considerações finais
 
 A PJBRAND disponibiliza funcionalidades de comércio eletrónico para clientes e ferramentas de gestão para administradores.
 
